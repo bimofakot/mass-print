@@ -1,19 +1,49 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# ==============================================================================
+# Mass Print (com.massprint.massbim) — Konfigurasi .gitignore Proyek Android
+# ==============================================================================
+
+# --- Gradle, Kotlin & Artefak Build ---
+.gradle/
+.kotlin/
+.build-outputs/
+**/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# --- Paket & Berkas Rilis Terkompilasi ---
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+MassPrint-*.apk
+MassPrint-*.apk.sha256
+
+# --- Konfigurasi Lokal, Rahasia & Keystore ---
 local.properties
 .env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
 debug.keystore
+my-upload-key.jks
+app/release-keystore.jks
+
+# --- IDE (Android Studio / IntelliJ IDEA / VS Code) ---
+*.iml
+.idea/
+.vscode/
+
+# --- Sistem Operasi, Log & Pratinjau ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.swp
+*.swo
+*~
 .android-preview/
