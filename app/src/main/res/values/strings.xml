@@ -8,4 +8,7 @@
     <string name="action_updates">Pembaruan</string>
     <string name="action_settings">Pengaturan</string>
     <string name="action_back">Kembali</string>
+    <string name="notif_channel_print_name">Antrean Cetak</string>
+    <string name="notif_channel_print_desc">Status pengiriman dokumen ke printer USB, Bluetooth, atau Wi-Fi</string>
+    <string name="action_cancel_print">Batalkan Cetak</string>
 </resources>

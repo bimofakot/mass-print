@@ -1,7 +1,7 @@
 {
-  "versionCode": 300,
-  "versionName": "0.3.0",
-  "changelogId": "Rilis v0.3.0: Studio Alat Cetak Praktis (KTP Bolak-Balik, Pas Foto Otomatis, Potong Resi Marketplace A6/4-in-1, Cek Nozzle CMYK), ketahanan state PreviewViewModel saat rotasi/lipat, serta HistoryRepository persisten atomik dengan Cetak Ulang dan monitor antrean aktif.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.3.0.apk",
+  "versionCode": 400,
+  "versionName": "0.4.0",
+  "changelogId": "Rilis v0.4.0: Mesin Cetak Hardware Universal Pure Kotlin — USB OTG Class 7 (IEEE-1284, IPP-over-USB, Epson ESC/P2 & ESC/P-R, Canon IVEC, HP PCL, Brother, SPL), Bluetooth Dual Stack (SPP & BLE GATT + Floyd-Steinberg Dithering ESC/POS & TSPL), dan Wi-Fi IPP NsdManager dengan izin Just-in-Time serta PrintForegroundService.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.4.0.apk",
   "sha256": ""
 }

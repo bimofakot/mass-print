@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.massprint.massbim.converter.DocumentConverterPipeline
 import com.massprint.massbim.converter.ImportOutcome
 import com.massprint.massbim.core.ui.theme.ThemeMode
+import com.massprint.massbim.printer.model.DiscoveredPrinter
+import com.massprint.massbim.printer.transport.HardwareDiscoveryState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,12 +48,15 @@ data class MassPrintUiState(
     val cacheSizeLabel: String = "0 KB",
     val pendingPreviewDispatch: PendingPreviewDispatch? = null,
     val hasUnseenUpdateBadge: Boolean = true,
+    val hardwareDiscovery: HardwareDiscoveryState = HardwareDiscoveryState(),
+    val selectedHardwarePrinter: DiscoveredPrinter? = null,
 )
 
 class MassPrintViewModel(application: Application) : AndroidViewModel(application) {
     private val prefsRepository = AppServices.preferencesRepository(application)
     private val historyRepository = AppServices.historyRepository(application)
     private val workspace = AppServices.workspace(application)
+    private val hardwareManager = AppServices.hardwareSessionManager(application)
 
     private val _uiState = MutableStateFlow(loadInitialState())
     val uiState: StateFlow<MassPrintUiState> = _uiState.asStateFlow()
@@ -65,11 +70,25 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
             }
             .launchIn(viewModelScope)
 
+        hardwareManager.registerReceiversIfNeeded()
+        hardwareManager.discoveryState
+            .onEach { discovery ->
+                _uiState.update { it.copy(hardwareDiscovery = discovery) }
+            }
+            .launchIn(viewModelScope)
+
+        hardwareManager.selectedHardwarePrinter
+            .onEach { hwPrinter ->
+                _uiState.update { it.copy(selectedHardwarePrinter = hwPrinter) }
+            }
+            .launchIn(viewModelScope)
+
         viewModelScope.launch {
             // Only wipe stale cache once per cold process launch so screen rotations keep active_job files intact
             if (AppServices.shouldRunColdStartCleanup()) {
                 workspace.cleanupAll()
             }
+            hardwareManager.refreshUsbPrinters()
             refreshCacheSize()
         }
     }
@@ -132,11 +151,55 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun toggleSimulationMode(enabled: Boolean) {
+        if (enabled) {
+            hardwareManager.selectHardwarePrinter(null)
+        }
         updatePreferences { it.copy(simulationEnabled = enabled) }
     }
 
     fun selectPrinterProfile(profile: PrinterProfile) {
+        hardwareManager.selectHardwarePrinter(null)
         updatePreferences { it.copy(selectedPrinter = profile, simulationEnabled = true) }
+    }
+
+    fun refreshUsbPrinters() {
+        hardwareManager.refreshUsbPrinters()
+    }
+
+    fun requestUsbPermission(printer: DiscoveredPrinter) {
+        hardwareManager.requestUsbPermission(printer)
+    }
+
+    fun loadBondedBluetoothPrinters() {
+        hardwareManager.loadBondedBluetoothPrinters()
+    }
+
+    fun scanBluetoothPrinters() {
+        viewModelScope.launch {
+            hardwareManager.scanBluetoothPrinters()
+        }
+    }
+
+    fun scanWifiPrinters(preferSystemPicker: Boolean = true) {
+        viewModelScope.launch {
+            hardwareManager.scanWifiPrinters(preferSystemPicker = preferSystemPicker)
+        }
+    }
+
+    fun addManualWifiPrinter(host: String, port: Int = 631, name: String? = null) {
+        hardwareManager.addManualWifiPrinter(host, port, name)
+        updatePreferences { it.copy(simulationEnabled = false) }
+    }
+
+    fun selectHardwarePrinter(printer: DiscoveredPrinter) {
+        hardwareManager.selectHardwarePrinter(printer)
+        if (!printer.isUnsupportedGdi) {
+            updatePreferences { it.copy(simulationEnabled = false) }
+        }
+    }
+
+    fun clearHardwareStatusMessage() {
+        hardwareManager.clearStatusMessage()
     }
 
     fun markUpdateChecked() {

@@ -1,5 +1,9 @@
 package com.massprint.massbim.ui.preview
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -53,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -70,11 +75,14 @@ import com.massprint.massbim.core.workspace.PreviewUiState
 import com.massprint.massbim.core.workspace.PrintColorMode
 import com.massprint.massbim.core.workspace.PrintConfig
 import com.massprint.massbim.core.workspace.PrinterProfile
+import com.massprint.massbim.printer.model.DiscoveredPrinter
+import com.massprint.massbim.printer.permission.JustInTimePermissionHelper
 
 @Composable
 fun PrintPreviewScreen(
     previewState: PreviewUiState,
     selectedPrinter: PrinterProfile,
+    selectedHardwarePrinter: DiscoveredPrinter? = null,
     onUpdateConfig: ((PrintConfig) -> PrintConfig) -> Unit,
     onApplySmartGuardF4: () -> Unit,
     onAdjustCopies: (Int) -> Unit,
@@ -88,8 +96,36 @@ fun PrintPreviewScreen(
     onDismissPrintSheet: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val adaptive = LocalAdaptiveLayout.current
     val haptic = LocalHapticFeedback.current
+
+    var pendingTestPageOne by remember { mutableStateOf<Boolean?>(null) }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        val testOnly = pendingTestPageOne ?: false
+        pendingTestPageOne = null
+        onStartPrint(testOnly)
+    }
+
+    fun triggerPrintJustInTime(testOnly: Boolean) {
+        if (selectedHardwarePrinter != null &&
+            !selectedHardwarePrinter.isSimulation &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !JustInTimePermissionHelper.hasNotificationPermission(context)
+        ) {
+            pendingTestPageOne = testOnly
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onStartPrint(testOnly)
+        }
+    }
+
+    val activePrinterName = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.displayName
+        ?: selectedPrinter.displayName
+    val activeSupportedPapers = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.supportedPapers
+        ?: selectedPrinter.supportedPapers
 
     val showSmartGuard by remember(previewState.activeDocument, previewState.printConfig.paperSize) {
         computedStateOf {
@@ -156,10 +192,10 @@ fun PrintPreviewScreen(
                 DocumentSummaryHeader(
                     title = previewState.activeDocument.title,
                     pageCount = previewState.activeDocument.pageCount,
-                    printerName = selectedPrinter.displayName,
+                    printerName = activePrinterName,
                 )
                 ThumbControlGrid(
-                    supportedPapers = selectedPrinter.supportedPapers,
+                    supportedPapers = activeSupportedPapers,
                     config = previewState.printConfig,
                     onSelectPaper = { paper ->
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -186,11 +222,11 @@ fun PrintPreviewScreen(
                     onOpenAdvanced = { onSetShowAdvancedSheet(true) },
                     onPrintNow = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onStartPrint(false)
+                        triggerPrintJustInTime(false)
                     },
                     onTestPageOne = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onStartPrint(true)
+                        triggerPrintJustInTime(true)
                     },
                 )
             }
@@ -249,7 +285,7 @@ fun PrintPreviewScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     ThumbControlGrid(
-                        supportedPapers = selectedPrinter.supportedPapers,
+                        supportedPapers = activeSupportedPapers,
                         config = previewState.printConfig,
                         onSelectPaper = { paper ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -276,11 +312,11 @@ fun PrintPreviewScreen(
                         onOpenAdvanced = { onSetShowAdvancedSheet(true) },
                         onPrintNow = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onStartPrint(false)
+                            triggerPrintJustInTime(false)
                         },
                         onTestPageOne = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onStartPrint(true)
+                            triggerPrintJustInTime(true)
                         },
                     )
                 }

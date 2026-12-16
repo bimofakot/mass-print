@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- USB Printer Class 7 (IEEE-1284 / IPP-over-USB / ESC/P2 / IVEC / PCL) -->
+    <usb-device class="7" />
+</resources>

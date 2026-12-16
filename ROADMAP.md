@@ -48,7 +48,7 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
     - *Cek Nozzle & Tes Cetak:* Generator pola garis CMYK presisi + teks uji untuk perawatan *print head*.
   - **Pratinjau & Riwayat:** Opsi *"Coba Halaman 1 Dulu"* di `SplitButton`, `keepScreenOn` selama *Manual Duplex* / cetak, ketahanan state `PreviewViewModel` saat rotasi/lipat layar, `HistoryRepository` persisten (`filesDir/history.json` atomik + tombol *"Cetak Ulang"* + monitor antrean aktif), dan unit test Studio/History.
 
-- [ ] **v0.4.0 (`versionCode: 400`) — Mesin Cetak Hardware Universal (USB Class 7, Bluetooth Dual Stack & Wi-Fi `NsdManager`)**
+- [x] **v0.4.0 (`versionCode: 400`) — Mesin Cetak Hardware Universal (USB Class 7, Bluetooth Dual Stack & Wi-Fi `NsdManager`)**
   - **Izin Just-in-Time (API 24–37, nol pop-up startup):** Explicit `PendingIntent` (`FLAG_MUTABLE` API 31+) untuk USB; `ACCESS_FINE_LOCATION` (API 24–30) vs `BLUETOOTH_SCAN` (`neverForLocation`) + `BLUETOOTH_CONNECT` (API 31+); `ACCESS_LOCAL_NETWORK` (API 37+) / `NEARBY_WIFI_DEVICES` (`neverForLocation`) dengan prioritas `NsdManager` System Picker (`DiscoveryRequest.FLAG_SHOW_PICKER`); `POST_NOTIFICATIONS` (API 33+ saat menekan Cetak); `ContextCompat.RECEIVER_EXPORTED`/`NOT_EXPORTED` sesuai jenis broadcast.
   - **USB Multi-Interface & IEEE-1284:** Cek `FEATURE_USB_HOST`, `res/xml/usb_device_filter.xml` (Class 7), klaim **hanya** `USB_CLASS_PRINTER` (`7`) (kasus Epson L350 terpisah dari interface Scanner `0xFF`), baca IEEE-1284 (`0xA1, 0x00`: `MFG`, `MDL`, `CMD`, `VID`, `PID`), jeda stabilisasi **150 ms** khusus Samsung.
   - **5 Jalur Protokol Pure Kotlin (terhubung `BandedStripRenderer` 256 px):**

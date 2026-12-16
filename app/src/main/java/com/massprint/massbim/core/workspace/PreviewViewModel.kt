@@ -11,12 +11,17 @@ import com.massprint.massbim.converter.DocumentConverterPipeline
 import com.massprint.massbim.converter.ImageProcessor
 import com.massprint.massbim.converter.ImportOutcome
 import com.massprint.massbim.converter.PdfStripSource
+import com.massprint.massbim.printer.model.DiscoveredPrinter
+import com.massprint.massbim.printer.model.HardwarePrintOutcome
+import com.massprint.massbim.printer.service.MassPrintForegroundService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -46,11 +51,20 @@ class PreviewViewModel(
     private val workspace = AppServices.workspace(application)
     private val historyRepository = AppServices.historyRepository(application)
     private val prefsRepository = AppServices.preferencesRepository(application)
+    private val hardwareManager = AppServices.hardwareSessionManager(application)
 
     private val _uiState = MutableStateFlow(restoreInitialState())
     val uiState: StateFlow<PreviewUiState> = _uiState.asStateFlow()
 
     private var activePrintJob: Job? = null
+
+    init {
+        MassPrintForegroundService.cancelRequests
+            .onEach {
+                cancelPrintJob()
+            }
+            .launchIn(viewModelScope)
+    }
 
     private fun restoreInitialState(): PreviewUiState {
         val prefs = prefsRepository.loadPreferences()
@@ -139,6 +153,22 @@ class PreviewViewModel(
         }
     }
 
+    fun syncHardwarePrinterPaper(printer: DiscoveredPrinter) {
+        updateConfig { cfg ->
+            val adjustedPaper = if (cfg.paperSize in printer.supportedPapers) {
+                cfg.paperSize
+            } else {
+                printer.defaultPaper
+            }
+            val adjustedColor = if (printer.isThermal) {
+                PrintColorMode.MONOCHROME
+            } else {
+                cfg.colorMode
+            }
+            cfg.copy(paperSize = adjustedPaper, colorMode = adjustedColor)
+        }
+    }
+
     fun updateConfig(transform: (PrintConfig) -> PrintConfig) {
         _uiState.update { state ->
             val updated = transform(state.printConfig)
@@ -203,6 +233,7 @@ class PreviewViewModel(
     fun startPrint(
         testPageOneOnly: Boolean = false,
         printer: PrinterProfile,
+        hardwarePrinter: DiscoveredPrinter? = null,
         onCacheUpdated: () -> Unit = {},
     ) {
         val doc = _uiState.value.activeDocument
@@ -219,22 +250,37 @@ class PreviewViewModel(
 
         activePrintJob?.cancel()
         activePrintJob = viewModelScope.launch {
-            runPrintPass(
-                doc = doc,
-                cfg = cfg,
-                printer = printer,
-                pagesToPrint = oddPages,
-                duplexPass = if (useManualDuplex) 1 else 0,
-                oddPages = oddPages,
-                evenPages = evenPages,
-                isTestPageOneOnly = testPageOneOnly,
-                onCacheUpdated = onCacheUpdated,
-            )
+            if (hardwarePrinter != null && !hardwarePrinter.isSimulation) {
+                runHardwarePrintPass(
+                    doc = doc,
+                    cfg = cfg,
+                    printer = hardwarePrinter,
+                    pagesToPrint = oddPages,
+                    duplexPass = if (useManualDuplex) 1 else 0,
+                    oddPages = oddPages,
+                    evenPages = evenPages,
+                    isTestPageOneOnly = testPageOneOnly,
+                    onCacheUpdated = onCacheUpdated,
+                )
+            } else {
+                runPrintPass(
+                    doc = doc,
+                    cfg = cfg,
+                    printer = printer,
+                    pagesToPrint = oddPages,
+                    duplexPass = if (useManualDuplex) 1 else 0,
+                    oddPages = oddPages,
+                    evenPages = evenPages,
+                    isTestPageOneOnly = testPageOneOnly,
+                    onCacheUpdated = onCacheUpdated,
+                )
+            }
         }
     }
 
     fun continueDuplexEvenPass(
         printer: PrinterProfile,
+        hardwarePrinter: DiscoveredPrinter? = null,
         onCacheUpdated: () -> Unit = {},
     ) {
         val state = _uiState.value
@@ -243,17 +289,151 @@ class PreviewViewModel(
 
         activePrintJob?.cancel()
         activePrintJob = viewModelScope.launch {
-            runPrintPass(
-                doc = state.activeDocument,
-                cfg = state.printConfig,
-                printer = printer,
-                pagesToPrint = job.evenPages,
-                duplexPass = 2,
-                oddPages = job.oddPages,
-                evenPages = job.evenPages,
-                isTestPageOneOnly = false,
-                onCacheUpdated = onCacheUpdated,
+            if (hardwarePrinter != null && !hardwarePrinter.isSimulation) {
+                runHardwarePrintPass(
+                    doc = state.activeDocument,
+                    cfg = state.printConfig,
+                    printer = hardwarePrinter,
+                    pagesToPrint = job.evenPages,
+                    duplexPass = 2,
+                    oddPages = job.oddPages,
+                    evenPages = job.evenPages,
+                    isTestPageOneOnly = false,
+                    onCacheUpdated = onCacheUpdated,
+                )
+            } else {
+                runPrintPass(
+                    doc = state.activeDocument,
+                    cfg = state.printConfig,
+                    printer = printer,
+                    pagesToPrint = job.evenPages,
+                    duplexPass = 2,
+                    oddPages = job.oddPages,
+                    evenPages = job.evenPages,
+                    isTestPageOneOnly = false,
+                    onCacheUpdated = onCacheUpdated,
+                )
+            }
+        }
+    }
+
+    private suspend fun runHardwarePrintPass(
+        doc: PrintDocument,
+        cfg: PrintConfig,
+        printer: DiscoveredPrinter,
+        pagesToPrint: List<Int>,
+        duplexPass: Int,
+        oddPages: List<Int>,
+        evenPages: List<Int>,
+        isTestPageOneOnly: Boolean,
+        onCacheUpdated: () -> Unit,
+    ) {
+        val effectiveConfig = if (isTestPageOneOnly) cfg.copy(copies = 1) else cfg
+        _uiState.update {
+            it.copy(
+                printJob = PrintJobSession(
+                    stage = PrintStage.PREPARING,
+                    progress = 0.08f,
+                    statusMessage = "Menyiapkan Halaman...",
+                    detailMessage = "Menghubungkan ke ${printer.displayName} (${printer.protocolFamily.label})",
+                    duplexPass = duplexPass,
+                    oddPages = oddPages,
+                    evenPages = evenPages,
+                    isTestPageOneOnly = isTestPageOneOnly,
+                ),
             )
+        }
+
+        val outcome = hardwareManager.executeHardwarePrint(
+            printer = printer,
+            document = doc,
+            config = effectiveConfig,
+            pagesToPrint = pagesToPrint,
+        ) { stageTitle, detail, progress ->
+            val mappedStage = when {
+                stageTitle.startsWith("Menyiapkan") -> PrintStage.PREPARING
+                stageTitle.startsWith("Mengirim") -> PrintStage.SENDING
+                else -> PrintStage.SENDING
+            }
+            _uiState.update { state ->
+                state.copy(
+                    printJob = state.printJob.copy(
+                        stage = mappedStage,
+                        progress = progress.coerceIn(0.05f, 0.96f),
+                        statusMessage = stageTitle,
+                        detailMessage = detail,
+                    ),
+                )
+            }
+        }
+
+        when (outcome) {
+            is HardwarePrintOutcome.Success -> {
+                if (duplexPass == 1 && evenPages.isNotEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            printJob = it.printJob.copy(
+                                stage = PrintStage.WAITING_PAPER_FLIP,
+                                progress = 0.50f,
+                                statusMessage = "Balik Tumpukan Kertas",
+                                detailMessage = "Sisi ganjil selesai dicetak di ${printer.displayName}. Putar tumpukan kertas lalu tekan Lanjut Cetak Sisi Genap.",
+                            ),
+                        )
+                    }
+                    return
+                }
+
+                val totalPrinted = if (isTestPageOneOnly) 1 else (oddPages.size + evenPages.size) * effectiveConfig.copies
+                _uiState.update {
+                    it.copy(
+                        printJob = it.printJob.copy(
+                            stage = PrintStage.COMPLETED,
+                            progress = 1f,
+                            statusMessage = "Selesai Tercetak!",
+                            detailMessage = "$totalPrinted halaman selesai dikirim ke ${printer.displayName} • ${outcome.message}",
+                        ),
+                    )
+                }
+
+                withContext(Dispatchers.IO) {
+                    historyRepository.recordCompletedPrint(
+                        document = doc,
+                        printerName = printer.displayName,
+                        config = effectiveConfig,
+                        copies = effectiveConfig.copies,
+                        totalPagesPrinted = totalPrinted,
+                        wasDuplex = duplexPass == 2,
+                    )
+                }
+                workspace.cleanupAfterJobFinished(activePreviewJobId = doc.workspaceJobId)
+                onCacheUpdated()
+            }
+
+            is HardwarePrintOutcome.HardwareFault -> {
+                _uiState.update {
+                    it.copy(
+                        printJob = it.printJob.copy(
+                            stage = PrintStage.ERROR,
+                            progress = 0f,
+                            statusMessage = outcome.status.label,
+                            detailMessage = outcome.message,
+                        ),
+                    )
+                }
+            }
+
+            is HardwarePrintOutcome.Cancelled -> {
+                _uiState.update {
+                    it.copy(
+                        printJob = PrintJobSession(
+                            stage = PrintStage.CANCELLED,
+                            progress = 0f,
+                            statusMessage = "Pencetakan Dibatalkan",
+                            detailMessage = "Pengiriman data ke ${printer.displayName} dihentikan dengan aman.",
+                        ),
+                    )
+                }
+            }
         }
     }
 

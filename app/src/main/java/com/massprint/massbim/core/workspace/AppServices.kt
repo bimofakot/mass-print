@@ -13,6 +13,9 @@ object AppServices {
     private var prefsRepoInstance: LocalWorkspaceRepository? = null
 
     @Volatile
+    private var hardwareManagerInstance: com.massprint.massbim.printer.transport.HardwareSessionManager? = null
+
+    @Volatile
     private var initialStartupCleanupRan = false
 
     fun workspace(context: Context): DocumentWorkspace {
@@ -35,6 +38,16 @@ object AppServices {
         return prefsRepoInstance ?: synchronized(this) {
             prefsRepoInstance ?: LocalWorkspaceRepository(context.applicationContext).also {
                 prefsRepoInstance = it
+            }
+        }
+    }
+
+    fun hardwareSessionManager(context: Context): com.massprint.massbim.printer.transport.HardwareSessionManager {
+        return hardwareManagerInstance ?: synchronized(this) {
+            hardwareManagerInstance ?: com.massprint.massbim.printer.transport.HardwareSessionManager(
+                context.applicationContext,
+            ).also {
+                hardwareManagerInstance = it
             }
         }
     }

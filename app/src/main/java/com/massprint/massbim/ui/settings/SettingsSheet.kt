@@ -263,7 +263,7 @@ fun SettingsModalSheet(
                     )
                     Column {
                         Text(
-                            text = "Mass Print • v0.3.0",
+                            text = "Mass Print • v0.4.0",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
@@ -271,7 +271,7 @@ fun SettingsModalSheet(
                             text = if (reduceMotion) {
                                 "Animasi Dikurangi (Mengikuti pengaturan aksesibilitas sistem)"
                             } else {
-                                "Studio Alat Cetak Praktis • Ketahanan State & Riwayat Persisten"
+                                "Mesin Cetak Hardware Universal • USB, Bluetooth & Wi-Fi IPP"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -296,20 +296,20 @@ fun SettingsModalSheet(
 fun UpdatesInfoDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pembaruan Mass Print v0.3.0") },
+        title = { Text("Pembaruan Mass Print v0.4.0") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Studio Alat Cetak Praktis & Riwayat Persisten kini aktif:",
+                    text = "Mesin Cetak Hardware Universal kini aktif:",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "• Cetak KTP / Kartu Bolak-Balik presisi 85,6 × 53,98 mm di A4 dengan garis potong\n" +
-                        "• Pas Foto Otomatis (2×3, 3×4, 4×6 cm) 1–12 lembar dalam kisi A4 rapi\n" +
-                        "• Potong & Cetak Label Resi Marketplace (Auto-Trim tepi putih → A6 / 4-in-1 A4)\n" +
-                        "• Cek Nozzle & Tes Cetak CMYK presisi untuk perawatan print head\n" +
-                        "• Ketahanan state PreviewViewModel saat rotasi/lipat layar & Riwayat atomik dengan Cetak Ulang",
+                    text = "• USB OTG Class 7 (IEEE-1284, klaim eksklusif antarmuka printer, IPP-over-USB, jeda stabilisasi 150 ms Samsung)\n" +
+                        "• 5 Jalur Protokol Pure Kotlin: IPP PWG Raster/PDF, Epson ESC/P2 & ESC/P-R, Canon IVEC, HP PCL, Brother & SPL\n" +
+                        "• Bluetooth Dual Stack (Classic SPP & BLE GATT) dengan Floyd-Steinberg 1-bit Dithering (ESC/POS 58/80mm & TSPL)\n" +
+                        "• Wi-Fi IPP lewat NsdManager System Picker & input IP manual dengan izin Just-in-Time tanpa pop-up startup\n" +
+                        "• Layanan cetak latar depan (connectedDevice), pemantauan status kertas/penutup, serta deteksi ramah printer GDI tertutup",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

@@ -197,6 +197,7 @@ private fun ActiveQueueMonitorCard(
         PrintStage.WAITING_PAPER_FLIP -> "Balik Kertas"
         PrintStage.COMPLETED -> "Selesai"
         PrintStage.CANCELLED -> "Dibatalkan"
+        PrintStage.ERROR -> "Gangguan"
         PrintStage.IDLE -> "Siaga"
     }
 

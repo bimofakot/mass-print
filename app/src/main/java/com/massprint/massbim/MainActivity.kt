@@ -135,6 +135,11 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(incoming: Intent?) {
         if (incoming == null) return
         val action = incoming.action ?: return
+        if (action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) {
+            viewModel.refreshUsbPrinters()
+            incoming.action = null
+            return
+        }
         val uris = extractUrisFromIntent(incoming)
         if (uris.isEmpty()) return
 
@@ -352,6 +357,21 @@ private fun MassPrintAppShell(
                             viewModel.selectPrinterProfile(profile)
                             previewViewModel.syncPrinterDefaultPaper(profile)
                         },
+                        onRefreshUsbPrinters = viewModel::refreshUsbPrinters,
+                        onRequestUsbPermission = viewModel::requestUsbPermission,
+                        onLoadBondedBluetooth = viewModel::loadBondedBluetoothPrinters,
+                        onScanBluetooth = viewModel::scanBluetoothPrinters,
+                        onScanWifi = viewModel::scanWifiPrinters,
+                        onAddManualWifi = { host, port, name ->
+                            viewModel.addManualWifiPrinter(host, port, name)
+                            uiState.selectedHardwarePrinter?.let { previewViewModel.syncHardwarePrinterPaper(it) }
+                        },
+                        onSelectHardwarePrinter = { hwPrinter ->
+                            viewModel.selectHardwarePrinter(hwPrinter)
+                            if (!hwPrinter.isUnsupportedGdi) {
+                                previewViewModel.syncHardwarePrinterPaper(hwPrinter)
+                            }
+                        },
                         onOpenDemoDocument = { doc ->
                             viewModel.openDemoDocument(doc)
                         },
@@ -427,11 +447,15 @@ private fun MassPrintAppShell(
                 }
 
                 composable(AppRoutes.HISTORY) {
+                    val activePrinterName = uiState.selectedHardwarePrinter
+                        ?.takeIf { !uiState.preferences.simulationEnabled && !it.isSimulation }
+                        ?.displayName
+                        ?: uiState.preferences.selectedPrinter.displayName
                     PrintHistoryScreen(
                         history = uiState.history,
                         activeDocument = previewState.activeDocument,
                         activePrintJob = previewState.printJob,
-                        selectedPrinterName = uiState.preferences.selectedPrinter.displayName,
+                        selectedPrinterName = activePrinterName,
                         canReprint = viewModel::canReprintEntry,
                         onReprintEntry = { entry ->
                             scope.launch {
@@ -453,8 +477,11 @@ private fun MassPrintAppShell(
                         onClearHistory = viewModel::clearHistory,
                         onOpenActivePreview = ::navigateToPreview,
                         onContinueDuplexEven = {
+                            val activeHw = uiState.selectedHardwarePrinter
+                                ?.takeIf { !uiState.preferences.simulationEnabled }
                             previewViewModel.continueDuplexEvenPass(
                                 printer = uiState.preferences.selectedPrinter,
+                                hardwarePrinter = activeHw,
                                 onCacheUpdated = viewModel::refreshCacheSize,
                             )
                         },
@@ -467,9 +494,12 @@ private fun MassPrintAppShell(
                 }
 
                 composable(AppRoutes.PREVIEW) {
+                    val activeHw = uiState.selectedHardwarePrinter
+                        ?.takeIf { !uiState.preferences.simulationEnabled }
                     PrintPreviewScreen(
                         previewState = previewState,
                         selectedPrinter = uiState.preferences.selectedPrinter,
+                        selectedHardwarePrinter = activeHw,
                         onUpdateConfig = previewViewModel::updateConfig,
                         onApplySmartGuardF4 = previewViewModel::applySmartGuardF4,
                         onAdjustCopies = previewViewModel::adjustCopies,
@@ -478,18 +508,32 @@ private fun MassPrintAppShell(
                         onSetShowAdvancedSheet = previewViewModel::setShowAdvancedSheet,
                         onSetShowPageRangeDialog = previewViewModel::setShowPageRangeDialog,
                         onStartPrint = { testOnly ->
-                            if (!uiState.preferences.simulationEnabled) {
-                                viewModel.toggleSimulationMode(true)
+                            if (activeHw == null) {
+                                if (!uiState.preferences.simulationEnabled) {
+                                    viewModel.toggleSimulationMode(true)
+                                }
+                                previewViewModel.startPrint(
+                                    testPageOneOnly = testOnly,
+                                    printer = uiState.preferences.selectedPrinter,
+                                    hardwarePrinter = null,
+                                    onCacheUpdated = viewModel::refreshCacheSize,
+                                )
+                            } else if (activeHw.needsPermission) {
+                                viewModel.requestUsbPermission(activeHw)
+                                viewModel.showStatusBanner("Berikan izin USB pada dialog sistem, lalu tekan Cetak kembali.")
+                            } else {
+                                previewViewModel.startPrint(
+                                    testPageOneOnly = testOnly,
+                                    printer = uiState.preferences.selectedPrinter,
+                                    hardwarePrinter = activeHw,
+                                    onCacheUpdated = viewModel::refreshCacheSize,
+                                )
                             }
-                            previewViewModel.startPrint(
-                                testPageOneOnly = testOnly,
-                                printer = uiState.preferences.selectedPrinter,
-                                onCacheUpdated = viewModel::refreshCacheSize,
-                            )
                         },
                         onContinueDuplexEven = {
                             previewViewModel.continueDuplexEvenPass(
                                 printer = uiState.preferences.selectedPrinter,
+                                hardwarePrinter = activeHw,
                                 onCacheUpdated = viewModel::refreshCacheSize,
                             )
                         },

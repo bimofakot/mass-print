@@ -34,7 +34,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis Awal (`v0.1.0`):** Versi `0.1.0` saat ini berfokus pada fondasi antarmuka Material 3 adaptif, pratinjau dokumen cerdas, *Smart Guard F4*, filter visual, panduan cetak bolak-balik manual, serta **Mode Printer Simulasi** (Epson L350 & Thermal 58mm). Dukungan driver perangkat keras fisik (USB OTG, Bluetooth, dan Wi-Fi Lokal) mulai diaktifkan bertahap pada tahap berikutnya sesuai [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.4.0`):** Versi `0.4.0` menghadirkan **Mesin Cetak Hardware Universal Pure Kotlin** (USB OTG Class 7 + IEEE-1284, Bluetooth Classic SPP & BLE GATT + Floyd-Steinberg Dithering, dan Wi-Fi IPP `NsdManager`), Studio Alat Cetak Praktis (KTP, Pas Foto, Resi Marketplace, Cek Nozzle), konverter multi-format hemat memori (`< 15 MB` RAM), riwayat cetak persisten, serta **Mode Printer Simulasi** (Epson L350 & Thermal 58mm). Lihat rencana rilis berikutnya di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -48,10 +48,11 @@ Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokume
   - Pemilihan rentang halaman fleksibel (contoh: `1, 3-5`) serta **Urutan Terbalik**.
   - **Panduan Bolak-Balik Manual (Manual Duplex):** Mencetak sisi ganjil terlebih dahulu, lalu memberi jeda pembalikan tumpukan kertas sebelum mencetak sisi genap.
   - **Uji Halaman 1:** Cek hasil cetak satu lembar terlebih dahulu sebelum mencetak banyak salinan.
+- **Studio Alat Cetak Praktis:** Cetak **KTP / Kartu Bolak-Balik** (`85,6 × 53,98 mm`), **Pas Foto Otomatis** (`2×3`, `3×4`, `4×6 cm`), **Potong & Cetak Label Resi Marketplace** (*auto-trim* A6 / 4-in-1 A4), dan **Cek Nozzle CMYK**.
 - **Filter Visual Pra-Cetak:** Opsi **Hitam-Putih**, **Putihkan Latar** (membersihkan bayangan kertas kusam/foto dokumen), dan pengaturan **Kontras**.
-- **Studio Foto & Halaman Web:** Muat berkas foto/dokumen aman lewat pemilih sistem Android tanpa izin penyimpanan berlebih, atau tangkap halaman web ke tata letak siap cetak.
+- **Konverter Multi-Format & Studio Foto / Web:** Muat berkas PDF (termasuk PDF terkunci), gambar, `.docx`/`.xlsx`, maupun halaman web secara aman lewat pemilih sistem Android tanpa izin penyimpanan berlebih.
 - **Mode Ramah Lansia & Tema Adaptif:** Tersedia opsi tipografi lebih besar, tombol berjarak lega, tema Terang/Gelap/Sistem, dan dukungan Dynamic Color Android 12+.
-- **Riwayat Cetak Lokal & Mode Simulasi:** Mencatat riwayat pencetakan di perangkat dan menyediakan profil printer simulasi untuk menguji seluruh alur cetak kapan saja.
+- **Riwayat Cetak Persisten & Mode Simulasi:** Mencatat riwayat pencetakan secara lokal di perangkat lengkap dengan **Cetak Ulang** dan profil printer simulasi untuk pengujian kapan saja.
 
 ---
 
@@ -62,11 +63,11 @@ Arsitektur mesin cetak Mass Print dirancang modular untuk menangani beragam jeni
 | Protokol / Transport | Jalur Koneksi | Target Perangkat | Keterangan Implementasi |
 | :--- | :--- | :--- | :--- |
 | **IPP-over-USB** | USB OTG (Class 7) | Printer modern bersertifikat IPP/Mopria via kabel USB | Komunikasi standar Internet Printing Protocol langsung lewat endpoint USB tanpa driver vendor tertutup |
-| **Epson ESC/P2 & ESC/P-R** | USB OTG / Jaringan | Seri Epson L-Series (contoh awal: L350) & inkjet kompatibel | Pengiriman strip raster terkompresi PackBits (360/720 DPI), kontrol margin, serta ejeksi halaman `0C` |
-| **Canon IVEC / BJNP** | USB OTG / Wi-Fi Lokal | Seri Canon PIXMA & imageCLASS | Enkapsulasi perintah cetak XML/IVEC via USB serta penemuan dan paket BJNP di jaringan lokal |
-| **HP PCL / Brother / SPL** | USB OTG / Wi-Fi Lokal | Printer laser & inkjet HP, Brother, dan Samsung (SPL) | Dukungan bahasa halaman PCL3/PCL5/PCLm serta aliran raster khusus Brother dan SPL |
-| **Bluetooth Classic & BLE + Floyd-Steinberg Dithering** | Bluetooth SPP / GATT | Printer struk Thermal 58 mm & 80 mm | Konversi gambar/teks ke bitmap 1-bit tajam memakai algoritma *Floyd-Steinberg Dithering* |
-| **Wi-Fi Lokal (`NsdManager`)** | Wi-Fi / LAN Lokal | Printer jaringan mDNS / Bonjour (`_ipp._tcp`) | Penemuan otomatis printer di jaringan Wi-Fi yang sama menggunakan Android `NsdManager` |
+| **Epson ESC/P2 & ESC/P-R** | USB OTG / Jaringan | Seri Epson L-Series (contoh: L350, L120, L310) & EcoTank | Pengiriman strip raster terkompresi PackBits (`ESC i`), kontrol margin, ejeksi `0C`, serta paket `stjb`/`stpg`/`dsnd` |
+| **Canon IVEC / BJL-USB** | USB OTG | Seri Canon PIXMA (`iP2770`, `MP287`, `G2010`) | Enkapsulasi perintah cetak `BJLSTART`–`BJLEND` + XML IVEC + raster Deflate |
+| **HP PCL / Brother / SPL** | USB OTG | Printer laser & inkjet HP (`PCL3`/`PCL5-6`), Brother, Samsung (`QPDL`) | Dukungan bahasa halaman PCL GUI/PCL 5-6 serta aliran raster khusus Brother dan SPL |
+| **Bluetooth Classic & BLE + Floyd-Steinberg Dithering** | Bluetooth SPP / GATT | Printer struk Thermal 58 mm / 80 mm & Label TSPL | Konversi gambar/teks ke bitmap 1-bit tajam memakai algoritma *Floyd-Steinberg Dithering* + *buffer pacing* |
+| **Wi-Fi Lokal (`NsdManager`)** | Wi-Fi / LAN Lokal | Printer jaringan mDNS / IPP (`_ipp._tcp`) | Penemuan printer via System Picker / mDNS `NsdManager` serta input IP manual |
 
 > Ingin model printer Anda segera diprioritaskan? Kirim data VID/PID atau informasi seri printer melalui [Formulir Laporan Printer](https://github.com/bimofakot/mass-print/issues/new?template=printer-report.yml).
 
@@ -76,14 +77,14 @@ Arsitektur mesin cetak Mass Print dirancang modular untuk menangani beragam jeni
 
 ```mermaid
 flowchart LR
-    A["Sumber Berkas<br/>(Dokumen, Foto, Web, Demo)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
+    A["Sumber Berkas<br/>(PDF, Foto, Office, Web, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
     B --> C["Mesin Raster & Tata Letak<br/>(Margin, DPI, Strip 256px, Dithering)"]
-    C --> D{"Router Protokol &<br/>Profil Driver JSON"}
+    C --> D{"Router Protokol &<br/>Deteksi IEEE-1284"}
 
-    D -->|"v0.1.0 Aktif"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
-    D -->|"Tahap USB"| U["USB OTG Class 7<br/>(ESC/P2, IVEC, PCL, IPP-USB)"]
-    D -->|"Tahap Nirkabel"| BT["Bluetooth Classic & BLE<br/>(ESC/POS Thermal)"]
-    D -->|"Tahap Jaringan"| WF["Wi-Fi Lokal NsdManager<br/>(IPP, ESC/P-R, BJNP)"]
+    D -->|"Simulasi"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
+    D -->|"Aktif v0.4.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
+    D -->|"Aktif v0.4.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
+    D -->|"Aktif v0.4.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
 ```
 
 ---
@@ -96,7 +97,7 @@ Anda tidak perlu mengerti pemrograman untuk mencoba **Mass Print** di ponsel And
 2. **Verifikasi Keaslian (Opsional):** Jika ingin memastikan berkas tidak rusak atau diubah pihak ketiga, cocokkan nilai SHA-256 berkas unduhan dengan yang tercantum di halaman rilis atau `version.json`.
 3. **Izinkan Pemasangan Aplikasi:** Ketuk berkas `.apk` yang selesai diunduh. Jika Android menampilkan pesan *"Demi keamanan, ponsel tidak diizinkan memasang aplikasi tak dikenal"*, ketuk **Pengaturan** → aktifkan **Izinkan dari sumber ini** untuk browser/pengelola berkas Anda, lalu tekan **Kembali**.
 4. **Pasang & Jalankan:** Ketuk **Pasang (Install)**, tunggu beberapa detik, lalu buka **Mass Print** dari layar utama HP Anda.
-5. **Coba Tanpa Printer Fisik:** Pada versi `0.1.0`, Anda bisa langsung memilih dokumen contoh (Surat Dinas F4, Invoice A4, Foto A6, atau Struk 58 mm) dan mencoba tombol **Cetak** dengan printer simulasi bawaan.
+5. **Cetak ke Printer Fisik atau Mode Simulasi:** Hubungkan printer USB OTG (Class 7), Bluetooth Thermal/Label, atau Wi-Fi IPP lewat kartu Printer di Beranda—atau uji alur cetak kapan saja menggunakan printer simulasi bawaan dan dokumen contoh.
 
 ---
 
@@ -120,13 +121,13 @@ Anda tidak perlu mengerti pemrograman untuk mencoba **Mass Print** di ponsel And
 <details>
 <summary><strong>Apakah Mass Print membutuhkan koneksi internet atau akun login?</strong></summary>
 <br />
-Tidak. Seluruh pratinjau, penyusunan tata letak, dan komunikasi printer lokal berlangsung langsung di perangkat Anda tanpa perlu login, langganan, atau mengunggah dokumen sensitif ke server luar.
+Tidak. Seluruh pratinjau, penyusunan tata letak, dan komunikasi printer lokal (USB OTG, Bluetooth, maupun Wi-Fi LAN) berlangsung langsung di perangkat Anda tanpa perlu login, langganan, atau mengunggah dokumen sensitif ke server luar.
 </details>
 
 <details>
-<summary><strong>Mengapa v0.1.0 masih menggunakan Mode Simulasi?</strong></summary>
+<summary><strong>Apakah bisa mencetak tanpa printer fisik terlebih dahulu?</strong></summary>
 <br />
-Rilis <code>0.1.0</code> dibangun sebagai fondasi Tahap 1 untuk mematangkan alur pratinjau kertas Indonesia (seperti F4/Folio), perlindungan potong Smart Guard, panduan bolak-balik manual, dan aksesibilitas ramah lansia terlebih dahulu. Mesin transport fisik (USB OTG, Bluetooth, dan Wi-Fi Lokal) dibuka secara bertahap mulai <code>v0.2.0</code>.
+Bisa. Selain dukungan printer fisik USB OTG, Bluetooth, dan Wi-Fi IPP yang aktif sejak <code>v0.4.0</code>, Mass Print menyediakan Mode Simulasi bawaan (Epson L350 dan Thermal 58 mm) agar Anda dapat menguji alur pratinjau F4, Smart Guard, dan panduan bolak-balik manual kapan saja.
 </details>
 
 <details>

@@ -84,6 +84,9 @@ import com.massprint.massbim.core.workspace.DocumentSourceType
 import com.massprint.massbim.core.workspace.MassPrintUiState
 import com.massprint.massbim.core.workspace.PrintDocument
 import com.massprint.massbim.core.workspace.PrinterProfile
+import com.massprint.massbim.printer.model.DiscoveredPrinter
+import com.massprint.massbim.printer.model.PrinterTransport
+import com.massprint.massbim.ui.printer.HardwarePrinterPickerSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +95,13 @@ fun HomeHubScreen(
     scrollState: androidx.compose.foundation.ScrollState,
     onToggleSimulation: (Boolean) -> Unit,
     onSelectPrinter: (PrinterProfile) -> Unit,
+    onRefreshUsbPrinters: () -> Unit,
+    onRequestUsbPermission: (DiscoveredPrinter) -> Unit,
+    onLoadBondedBluetooth: () -> Unit,
+    onScanBluetooth: () -> Unit,
+    onScanWifi: (Boolean) -> Unit,
+    onAddManualWifi: (String, Int, String?) -> Unit,
+    onSelectHardwarePrinter: (DiscoveredPrinter) -> Unit,
     onOpenDemoDocument: (PrintDocument) -> Unit,
     onOpenDeviceUri: (Uri, DocumentSourceType) -> Unit,
     onOpenWebUrl: (String, Boolean) -> Unit,
@@ -104,6 +114,7 @@ fun HomeHubScreen(
     var showDocumentPickerSheet by remember { mutableStateOf(false) }
     var showPhotoPickerSheet by remember { mutableStateOf(false) }
     var showWebUrlDialog by remember { mutableStateOf(false) }
+    var showPrinterPickerSheet by remember { mutableStateOf(false) }
 
     // Zero-permission Photo Picker & Storage Access Framework launchers
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -137,6 +148,12 @@ fun HomeHubScreen(
             SmartPrinterStatusCard(
                 simulationEnabled = uiState.preferences.simulationEnabled,
                 selectedPrinter = uiState.preferences.selectedPrinter,
+                selectedHardwarePrinter = uiState.selectedHardwarePrinter,
+                usbFoundCount = uiState.hardwareDiscovery.usbPrinters.size,
+                onOpenHardwarePicker = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showPrinterPickerSheet = true
+                },
                 onToggleSimulation = { enabled ->
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onToggleSimulation(enabled)
@@ -285,27 +302,50 @@ fun HomeHubScreen(
             },
         )
     }
+
+    if (showPrinterPickerSheet) {
+        HardwarePrinterPickerSheet(
+            discoveryState = uiState.hardwareDiscovery,
+            selectedHardwarePrinter = uiState.selectedHardwarePrinter,
+            simulationEnabled = uiState.preferences.simulationEnabled,
+            selectedSimulationProfile = uiState.preferences.selectedPrinter,
+            onRefreshUsb = onRefreshUsbPrinters,
+            onRequestUsbPermission = onRequestUsbPermission,
+            onLoadBondedBluetooth = onLoadBondedBluetooth,
+            onScanBluetooth = onScanBluetooth,
+            onScanWifi = onScanWifi,
+            onAddManualWifi = onAddManualWifi,
+            onSelectHardwarePrinter = onSelectHardwarePrinter,
+            onSelectSimulationPrinter = onSelectPrinter,
+            onDismiss = { showPrinterPickerSheet = false },
+        )
+    }
 }
 
 @Composable
 private fun SmartPrinterStatusCard(
     simulationEnabled: Boolean,
     selectedPrinter: PrinterProfile,
+    selectedHardwarePrinter: DiscoveredPrinter?,
+    usbFoundCount: Int,
+    onOpenHardwarePicker: () -> Unit,
     onToggleSimulation: (Boolean) -> Unit,
     onSelectPrinter: (PrinterProfile) -> Unit,
 ) {
+    val hasRealPrinter = selectedHardwarePrinter != null && !simulationEnabled
+    val isReady = hasRealPrinter || simulationEnabled
     val accessibility = LocalAccessibilityConfig.current
-    val containerColor = if (simulationEnabled) {
+    val containerColor = if (isReady) {
         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
     } else {
         MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
     }
-    val accentColor = if (simulationEnabled) {
+    val accentColor = if (isReady) {
         MaterialTheme.colorScheme.secondary
     } else {
         MaterialTheme.colorScheme.tertiary
     }
-    val contentColor = if (simulationEnabled) {
+    val contentColor = if (isReady) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onTertiaryContainer
@@ -336,7 +376,7 @@ private fun SmartPrinterStatusCard(
                         color = accentColor.copy(alpha = 0.18f),
                     ) {
                         Icon(
-                            imageVector = if (simulationEnabled) {
+                            imageVector = if (isReady) {
                                 Icons.Filled.Print
                             } else {
                                 Icons.Outlined.PrintDisabled
@@ -348,26 +388,45 @@ private fun SmartPrinterStatusCard(
                     }
                     Column {
                         Text(
-                            text = if (simulationEnabled) {
-                                selectedPrinter.displayName
-                            } else {
-                                "Printer Belum Terhubung"
+                            text = when {
+                                hasRealPrinter -> selectedHardwarePrinter.displayName
+                                simulationEnabled -> selectedPrinter.displayName
+                                else -> "Printer Belum Terhubung"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = contentColor,
                         )
                         Text(
-                            text = if (simulationEnabled) {
-                                selectedPrinter.capabilitiesSummary
-                            } else {
-                                "Aktifkan Mode Simulasi untuk uji cetak lengkap"
+                            text = when {
+                                hasRealPrinter -> selectedHardwarePrinter.capabilitiesSummary
+                                simulationEnabled -> selectedPrinter.capabilitiesSummary
+                                usbFoundCount > 0 -> "$usbFoundCount printer USB terdeteksi • Ketuk Pilih Printer"
+                                else -> "Pilih printer USB, Bluetooth, Wi-Fi, atau aktifkan Simulasi"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = contentColor.copy(alpha = 0.85f),
                         )
                     }
                 }
+            }
+
+            Button(
+                onClick = onOpenHardwarePicker,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = accessibility.minButtonHeight)
+                    .testTag("open_hardware_printer_picker_button"),
+            ) {
+                Icon(Icons.Filled.Print, contentDescription = null)
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text(
+                    if (hasRealPrinter) {
+                        "Ganti Printer (${selectedHardwarePrinter.transport.label})"
+                    } else {
+                        "Pilih Printer Fisik (USB • Bluetooth • Wi-Fi)"
+                    },
+                )
             }
 
             // Toggle Mode Simulasi Printer

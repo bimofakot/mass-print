@@ -157,6 +157,77 @@ object BandedStripRenderer {
         )
     }
 
+    suspend fun renderPageInStripsSuspend(
+        source: StripPageSource,
+        targetWidthPx: Int,
+        targetHeightPx: Int,
+        colorMode: PrintColorMode,
+        filter: VisualFilterConfig,
+        onStripRendered: suspend (StripFrame) -> Unit,
+    ): StripRenderStats {
+        val safeWidth = clampWidthToStripBudget(targetWidthPx.coerceAtLeast(1))
+        val scaleFactor = safeWidth.toFloat() / targetWidthPx.coerceAtLeast(1).toFloat()
+        val safeHeight = (targetHeightPx * scaleFactor).roundToInt().coerceAtLeast(1)
+
+        val totalStrips = ((safeHeight + STRIP_HEIGHT_PX - 1) / STRIP_HEIGHT_PX).coerceAtLeast(1)
+        var peakBytes = 0L
+        var stripIndex = 0
+        var top = 0
+
+        val effectiveMono = colorMode == PrintColorMode.MONOCHROME || filter.blackAndWhite
+
+        while (top < safeHeight) {
+            kotlinx.coroutines.currentCoroutineContext().let { ctx ->
+                if (!ctx[kotlinx.coroutines.Job]?.isActive!!) {
+                    throw kotlinx.coroutines.CancellationException("Strip rendering dibatalkan")
+                }
+            }
+            val bandHeight = minOf(STRIP_HEIGHT_PX, safeHeight - top)
+            val stripBitmap = Bitmap.createBitmap(safeWidth, bandHeight, Bitmap.Config.ARGB_8888)
+            try {
+                stripBitmap.eraseColor(android.graphics.Color.WHITE)
+                source.renderIntoStripBitmap(
+                    stripBitmap = stripBitmap,
+                    stripTopPx = top,
+                    targetWidthPx = safeWidth,
+                    targetHeightPx = safeHeight,
+                )
+                ImageProcessor.applyVisualFiltersInPlace(
+                    bitmap = stripBitmap,
+                    monochrome = effectiveMono,
+                    whitenBackground = filter.whitenBackground,
+                    contrast = filter.contrast,
+                )
+                val stripBytes = stripBitmap.allocationByteCount.toLong()
+                if (stripBytes > peakBytes) {
+                    peakBytes = stripBytes
+                }
+                onStripRendered(
+                    StripFrame(
+                        stripIndex = stripIndex,
+                        totalStrips = totalStrips,
+                        stripTopPx = top,
+                        stripHeightPx = bandHeight,
+                        bitmap = stripBitmap,
+                    ),
+                )
+            } finally {
+                if (!stripBitmap.isRecycled) {
+                    stripBitmap.recycle()
+                }
+            }
+            top += bandHeight
+            stripIndex++
+        }
+
+        return StripRenderStats(
+            totalStrips = totalStrips,
+            peakStripBytes = peakBytes,
+            targetWidthPx = safeWidth,
+            targetHeightPx = safeHeight,
+        )
+    }
+
     /**
      * Renders a screen-sized preview Bitmap by assembling 256px horizontal strips,
      * recycling every temporary strip bitmap immediately.

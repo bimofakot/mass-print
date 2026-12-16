@@ -182,6 +182,7 @@ enum class PrintStage {
     WAITING_PAPER_FLIP,
     COMPLETED,
     CANCELLED,
+    ERROR,
 }
 
 @Immutable

@@ -7,7 +7,32 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- Integrasi driver USB OTG Class 7, Bluetooth Dual Stack (SPP/BLE GATT), dan Wi-Fi IPP (`NsdManager`) dengan izin *just-in-time*.
+- Driver *on-demand* via GitHub CDN (`drivers/drivers-index.json`, verifikasi SHA-256) dan integrasi menu *Print* sistem Android (`MassPrintSystemService`).
+
+---
+
+## [0.4.0] - 2026-12-16
+
+Rilis **Tahap 4** yang mengaktifkan **Mesin Cetak Hardware Universal** 100% Pure Kotlin untuk printer fisik **USB OTG Class 7**, **Bluetooth Dual Stack (Classic SPP & BLE GATT)**, dan **Wi-Fi IPP (`NsdManager`)** tanpa pop-up izin saat startup.
+
+### Ditambahkan
+- **Izin Just-in-Time (API 24–37, nol pop-up startup):**
+  - Explicit `PendingIntent` (`FLAG_MUTABLE` API 31+) untuk permintaan izin USB.
+  - Bluetooth adaptif: `ACCESS_FINE_LOCATION` (API 24–30) vs `BLUETOOTH_SCAN` (`neverForLocation`) + `BLUETOOTH_CONNECT` (API 31+).
+  - Wi-Fi lokal adaptif: memprioritaskan `NsdManager` System Picker (`DiscoveryRequest.FLAG_SHOW_PICKER`) dengan fallback `NEARBY_WIFI_DEVICES` (`neverForLocation`) / `ACCESS_LOCAL_NETWORK` (API 37+) serta input IP manual.
+  - Izin `POST_NOTIFICATIONS` (API 33+) diminta tepat saat pengguna mengetuk **Cetak**, serta registrasi `BroadcastReceiver` memakai `ContextCompat.RECEIVER_EXPORTED` / `RECEIVER_NOT_EXPORTED` sesuai jenis broadcast.
+- **USB Multi-Interface & IEEE-1284 (`UsbPrinterTransport`):** Pemeriksaan `FEATURE_USB_HOST`, `res/xml/usb_device_filter.xml` (Class 7), klaim eksklusif hanya antarmuka `USB_CLASS_PRINTER` (`7`) agar antarmuka Scanner `0xFF` pada printer multifungsi (mis. Epson L350) tidak terganggu, pembacaan `IEEE-1284` (`MFG`, `MDL`, `CMD`, `VID`, `PID`), serta jeda stabilisasi **150 ms** khusus perangkat Samsung.
+- **5 Jalur Protokol Pure Kotlin (streaming strip 256 px dari `BandedStripRenderer`):**
+  1. **IPP-over-USB (`interfaceProtocol == 0x04`) & Wi-Fi IPP (`NsdManager`):** HTTP/1.1 + IPP `Print-Job (0x0002)` PWG Raster (`RaS2`) / PDF Direct.
+  2. **Epson ESC/P2 & ESC/P-R:** ESC/P2 (`0x00*3` + `ESC 0x01 @EJL 1284.4`, `ESC @`, `ESC ( R "REMOTE1"`, `ESC ( G`, 5-byte presisi `ESC ( U`, `ESC i` PackBits RLE, `0x0C`) untuk L350/L120/L310; ESC/P-R (`stjb`/`stpg`/`dsnd` 24-bit RGB) untuk EcoTank baru.
+  3. **Canon IVEC / BJL-USB:** `BJLSTART`–`BJLEND` + XML IVEC + raster terkompresi Deflate (`PIXMA iP2770/MP287/G2010`).
+  4. **HP PCL 3 GUI / PCL 5-6, Brother Raster, dan Samsung/Xerox SPL (QPDL).**
+  5. **Bluetooth Dual Stack (ESC/POS & TSPL):** Classic SPP (`withTimeoutOrNull(8000)`, fallback kanal 1) & BLE GATT (`CompletableDeferred` pada `onMtuChanged`/`onCharacteristicWrite`, fallback `WRITE_TYPE_NO_RESPONSE`/`DEFAULT`) lengkap dengan **Floyd-Steinberg 1-bit Dithering** (58mm 384 dot / 80mm 576 dot) dan *buffer pacing* (18 ms per 768 byte).
+- **Keandalan Transfer & Foreground Service (`MassPrintForegroundService`):** Deteksi ramah printer GDI tertutup (seperti Canon CAPT `LBP2900`), `bulkTransfer` maks **16 KB/chunk** + `ensureActive()`, polling status Bulk-IN / `GET_PORT_STATUS` jujur 3 tahap (*Menyiapkan Halaman → Mengirim ke Printer → Selesai Tercetak*) beserta deteksi kertas habis / penutup terbuka, tombol **"Batalkan Cetak"**, layanan latar depan `connectedDevice`, serta `PARTIAL_WAKE_LOCK` yang selalu dilepas di blok `finally`.
+- **Pemilih Printer Fisik (`HardwarePrinterPickerSheet`) & Uji Unit (`HardwareProtocolTest`):** Lembar pemilih USB/Bluetooth/Wi-Fi langsung dari kartu status Beranda serta rangkaian unit test JUnit/Robolectric untuk seluruh parser, detektor protokol, dan 5 jalur encoder.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.4.0` (`versionCode = 400`) di `app/build.gradle.kts`, `version.json`, Pengaturan, dan dialog Pembaruan.
 
 ---
 
@@ -66,7 +91,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.3.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/bimofakot/mass-print/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/bimofakot/mass-print/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/bimofakot/mass-print/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/bimofakot/mass-print/releases/tag/v0.1.0

@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Print
@@ -368,7 +369,10 @@ fun PrintProgressSheet(
 
     ModalBottomSheet(
         onDismissRequest = {
-            if (session.stage == PrintStage.COMPLETED || session.stage == PrintStage.CANCELLED) {
+            if (session.stage == PrintStage.COMPLETED ||
+                session.stage == PrintStage.CANCELLED ||
+                session.stage == PrintStage.ERROR
+            ) {
                 onDismiss()
             }
         },
@@ -528,6 +532,41 @@ fun PrintProgressSheet(
                             .heightIn(min = accessibility.minButtonHeight),
                     ) {
                         Text("Tutup")
+                    }
+                }
+
+                PrintStage.ERROR -> {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ErrorOutline,
+                            contentDescription = "Gangguan Printer",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .size(48.dp),
+                        )
+                    }
+                    Text(
+                        text = session.statusMessage.ifBlank { "Gangguan Printer" },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = session.detailMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = accessibility.minButtonHeight)
+                            .testTag("print_error_close_button"),
+                    ) {
+                        Text("Mengerti")
                     }
                 }
 
