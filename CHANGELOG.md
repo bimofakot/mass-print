@@ -7,8 +7,27 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- Integrasi driver USB OTG Class 7 dan protokol Epson ESC/P2 nyata berdasarkan profil `drivers/profiles/epson_l350.json`.
-- Penambahan alur pembaruan APK otomatis berbasis metadata `version.json`.
+- Integrasi driver USB OTG Class 7, Bluetooth Dual Stack (SPP/BLE GATT), dan Wi-Fi IPP (`NsdManager`) dengan izin *just-in-time*.
+
+---
+
+## [0.3.0] - 2026-12-16
+
+Rilis **Tahap 3** yang menghadirkan **Studio Alat Cetak Praktis** (100% Pure Kotlin + `PdfDocument`), ketahanan state layar Pratinjau saat rotasi atau lipat layar, serta riwayat cetak persisten dengan tombol **Cetak Ulang**.
+
+### Ditambahkan
+- **Studio Alat Cetak (Grid 2 Kolom → PDF `active_job/` → Pratinjau):**
+  - **Cetak KTP / Kartu Bolak-Balik (`KtpStudioScreen`):** Bingkai interaktif geser, perbesaran (zoom), dan putar 90° untuk sisi depan dan belakang, ditata presisi **85,6 × 53,98 mm** di 1 lembar A4 (atas-bawah atau berdampingan) lengkap dengan tanda siku garis potong.
+  - **Pas Foto Otomatis (`PasFotoStudioScreen`):** Bingkai penyesuai rasio foto dengan `ButtonGroup` ukuran standar Indonesia (**2×3 cm**, **3×4 cm**, **4×6 cm**) dan `SliderState` jumlah **1–12 lembar** menjadi kisi A4 otomatis.
+  - **Potong & Cetak Label Resi Marketplace (`ResiStudioScreen`):** Impor resi PDF atau gambar, pemangkasan tepi putih otomatis (*auto-trim*) berbasis algoritma pemindaian piksel murni Kotlin, serta penyusunan ke format **A6 (105 × 148 mm)** atau **4-in-1 A4** lengkap dengan garis pandu potong.
+  - **Cek Nozzle & Tes Cetak (`NozzleStudioScreen`):** Generator pola tangga garis presisi kanal **CMYK** (*Cyan, Magenta, Yellow, Black*) maupun mode **Hitam Saja**, kotak keselarasan kepala cetak, serta teks uji ukuran bertingkat untuk perawatan printer.
+- **Ketahanan State Pratinjau (`PreviewViewModel` + `SavedStateHandle`):** Penyimpanan otomatis dokumen aktif, konfigurasi kertas/filter/salinan, halaman aktif, level zoom, dan dialog pratinjau agar aman saat layar diputar atau perangkat lipat dibuka-tutup, disertai proteksi pembersihan cache *cold-start* agar berkas `active_job/` tidak terhapus ketika rotasi.
+- **Riwayat Persisten Atomik (`HistoryRepository` + `filesDir/history.json`):** Penulisan atomik berkas JSON menggunakan `.tmp` + `fd.sync()` + pemindahan atomik, migrasi otomatis dari penyimpanan lama, pengarsipan aman berkas cetak ulang di `filesDir/history_docs/`, tombol **Cetak Ulang**, hapus per entri, serta **Monitor Antrean Aktif** pada layar Riwayat.
+- **Pengujian Unit JUnit & Robolectric (`StudioLayoutTest`, `HistoryRepositoryTest`, `MassPrintRobolectricTest`):** Verifikasi tata letak presisi KTP, kisi pas foto 1–12 lembar, algoritma *auto-trim* & pagination resi A6/4-in-1 A4, tata letak cek nozzle CMYK, ketahanan penulisan atomik `history.json`, serta pemulihan `PreviewViewModel`.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.3.0` (`versionCode = 300`) di `app/build.gradle.kts`, `version.json`, menu Pengaturan, dan dialog Pembaruan.
+- Peningkatan layar Pratinjau dengan opsi **"Coba Halaman 1 Dulu"** pada `SplitButton` serta pengaktifan `keepScreenOn` otomatis saat mencetak dan jeda pembalikan kertas *Manual Duplex*.
 
 ---
 
@@ -47,6 +66,7 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.2.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/bimofakot/mass-print/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/bimofakot/mass-print/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/bimofakot/mass-print/releases/tag/v0.1.0

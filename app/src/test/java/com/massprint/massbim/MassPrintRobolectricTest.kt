@@ -1,18 +1,31 @@
 package com.massprint.massbim
 
+import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.massprint.massbim.converter.BandedStripRenderer
 import com.massprint.massbim.converter.BitmapStripSource
+import com.massprint.massbim.converter.ImportOutcome
 import com.massprint.massbim.converter.OfficeParseResult
 import com.massprint.massbim.converter.OfficePureParser
 import com.massprint.massbim.core.workspace.DocumentWorkspace
 import com.massprint.massbim.core.workspace.PaperSize
+import com.massprint.massbim.core.workspace.PreviewViewModel
 import com.massprint.massbim.core.workspace.PrintColorMode
+import com.massprint.massbim.core.workspace.PrintQuality
+import com.massprint.massbim.core.workspace.PrinterProfile
 import com.massprint.massbim.core.workspace.VisualFilterConfig
+import com.massprint.massbim.studio.KtpArrangement
+import com.massprint.massbim.studio.NozzleTestMode
+import com.massprint.massbim.studio.PasFotoSize
+import com.massprint.massbim.studio.ResiTargetLayout
+import com.massprint.massbim.studio.StudioPdfGenerator
+import com.massprint.massbim.studio.StudioPdfSession
+import com.massprint.massbim.studio.StudioSourceInput
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -209,5 +223,127 @@ class MassPrintRobolectricTest {
         } finally {
             srcBitmap.recycle()
         }
+    }
+
+    @Test
+    fun studioPdfGeneratorCreatesWorkingPdfsInActiveJobDirectory() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val workspace = DocumentWorkspace(context)
+        val testSessionFactory = {
+            object : StudioPdfSession {
+                private var pageBmp: Bitmap? = null
+                private var pageCount = 0
+                override fun startPage(widthPt: Int, heightPt: Int, pageNumber: Int): Canvas {
+                    pageBmp?.recycle()
+                    val bmp = Bitmap.createBitmap(widthPt, heightPt, Bitmap.Config.ARGB_8888)
+                    pageBmp = bmp
+                    pageCount++
+                    return Canvas(bmp)
+                }
+
+                override fun finishPage() {
+                    pageBmp?.recycle()
+                    pageBmp = null
+                }
+
+                override fun writeTo(outputStream: OutputStream) {
+                    outputStream.write("%PDF-1.4\n%pages=$pageCount\n%%EOF".toByteArray())
+                }
+
+                override fun close() {
+                    pageBmp?.recycle()
+                    pageBmp = null
+                }
+            }
+        }
+        try {
+            val ktpOutcome = StudioPdfGenerator.generateKtpA4Pdf(
+                context = context,
+                workspace = workspace,
+                frontSource = StudioSourceInput.SampleBuiltin("Contoh Depan"),
+                frontTransform = com.massprint.massbim.studio.FrameTransformState(),
+                backSource = StudioSourceInput.SampleBuiltin("Contoh Belakang"),
+                backTransform = com.massprint.massbim.studio.FrameTransformState(),
+                arrangement = KtpArrangement.STACKED_VERTICAL,
+                includeCropMarks = true,
+                pdfSessionFactory = testSessionFactory,
+            )
+            assertTrue(
+                "Expected Success, got ${(ktpOutcome as? ImportOutcome.Error)?.message ?: ktpOutcome}",
+                ktpOutcome is ImportOutcome.Success,
+            )
+            val ktpDoc = (ktpOutcome as ImportOutcome.Success).document
+            assertEquals(PaperSize.A4, ktpDoc.nativePaperSize)
+            assertTrue(File(ktpDoc.pages.first().sourceFilePath!!).exists())
+
+            val pasFotoOutcome = StudioPdfGenerator.generatePasFotoPdf(
+                context = context,
+                workspace = workspace,
+                photoSource = StudioSourceInput.SampleBuiltin("Contoh Foto"),
+                transform = com.massprint.massbim.studio.FrameTransformState(),
+                size = PasFotoSize.SIZE_3X4,
+                count = 6,
+                includeCropMarks = true,
+                pdfSessionFactory = testSessionFactory,
+            )
+            assertTrue(pasFotoOutcome is ImportOutcome.Success)
+
+            val sampleResi = StudioPdfGenerator.createSampleResiPreview(workspace, autoTrimEnabled = true)
+            assertTrue(sampleResi.trimBounds.wasTrimmed)
+            val resiOutcome = StudioPdfGenerator.generateResiPdf(
+                workspace = workspace,
+                items = listOf(sampleResi),
+                targetLayout = ResiTargetLayout.A6_SINGLE,
+                autoTrimEnabled = true,
+                pdfSessionFactory = testSessionFactory,
+            )
+            assertTrue(resiOutcome is ImportOutcome.Success)
+            assertEquals(PaperSize.A6, (resiOutcome as ImportOutcome.Success).document.nativePaperSize)
+
+            val nozzleOutcome = StudioPdfGenerator.generateNozzleCheckPdf(
+                workspace = workspace,
+                mode = NozzleTestMode.ALL_CMYK,
+                includeAlignmentGrid = true,
+                printerName = "Epson L350",
+                pdfSessionFactory = testSessionFactory,
+            )
+            assertTrue(nozzleOutcome is ImportOutcome.Success)
+        } finally {
+            workspace.cleanupAll()
+        }
+    }
+
+    @Test
+    fun previewViewModelRestoresConfigPageAndZoomAcrossSavedStateHandle() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val handle = SavedStateHandle()
+        val vm1 = PreviewViewModel(app, handle)
+
+        vm1.updateConfig {
+            it.copy(
+                paperSize = PaperSize.F4,
+                copies = 4,
+                quality = PrintQuality.INK_SAVER,
+                manualDuplex = true,
+            )
+        }
+        vm1.setCurrentPageIndex(1)
+        vm1.setZoomScale(2.15f)
+        vm1.setShowAdvancedSheet(true)
+
+        // Recreate ViewModel with same SavedStateHandle (simulating rotation / config change)
+        val vm2 = PreviewViewModel(app, handle)
+        val restored = vm2.uiState.value
+        assertEquals(PaperSize.F4, restored.printConfig.paperSize)
+        assertEquals(4, restored.printConfig.copies)
+        assertEquals(PrintQuality.INK_SAVER, restored.printConfig.quality)
+        assertTrue(restored.printConfig.manualDuplex)
+        assertEquals(1, restored.currentPageIndex)
+        assertEquals(2.15f, restored.zoomScale, 0.01f)
+        assertTrue(restored.showAdvancedSheet)
+
+        // Test printer paper sync helper
+        vm2.syncPrinterDefaultPaper(PrinterProfile.THERMAL_58_SIM)
+        assertEquals(PaperSize.THERMAL_58, vm2.uiState.value.printConfig.paperSize)
     }
 }

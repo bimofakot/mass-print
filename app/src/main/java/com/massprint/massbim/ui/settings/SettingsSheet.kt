@@ -263,7 +263,7 @@ fun SettingsModalSheet(
                     )
                     Column {
                         Text(
-                            text = "Mass Print • v0.2.0",
+                            text = "Mass Print • v0.3.0",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
@@ -271,7 +271,7 @@ fun SettingsModalSheet(
                             text = if (reduceMotion) {
                                 "Animasi Dikurangi (Mengikuti pengaturan aksesibilitas sistem)"
                             } else {
-                                "Render Strip < 15 MB RAM • Multi-Format PDF, Foto, Web, DOCX & XLSX"
+                                "Studio Alat Cetak Praktis • Ketahanan State & Riwayat Persisten"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -296,20 +296,20 @@ fun SettingsModalSheet(
 fun UpdatesInfoDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pembaruan Mass Print v0.2.0") },
+        title = { Text("Pembaruan Mass Print v0.3.0") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Mesin Dokumen & Render Hemat Memori kini aktif:",
+                    text = "Studio Alat Cetak Praktis & Riwayat Persisten kini aktif:",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "• Buka PDF (termasuk PDF terkunci sandi), Foto, Halaman Web, .docx & .xlsx langsung\n" +
-                        "• Terima kiriman berkas dari WhatsApp & File Manager (ACTION_SEND / VIEW)\n" +
-                        "• Banded Strip Renderer 256 px (< 15 MB RAM) & auto-cleanup cache\n" +
-                        "• Koreksi rotasi Exif, peringatan foto < 120 DPI & Putihkan Latar Dokumen\n" +
-                        "• Smart Guard F4 vs A4 otomatis untuk berkas nyata",
+                    text = "• Cetak KTP / Kartu Bolak-Balik presisi 85,6 × 53,98 mm di A4 dengan garis potong\n" +
+                        "• Pas Foto Otomatis (2×3, 3×4, 4×6 cm) 1–12 lembar dalam kisi A4 rapi\n" +
+                        "• Potong & Cetak Label Resi Marketplace (Auto-Trim tepi putih → A6 / 4-in-1 A4)\n" +
+                        "• Cek Nozzle & Tes Cetak CMYK presisi untuk perawatan print head\n" +
+                        "• Ketahanan state PreviewViewModel saat rotasi/lipat layar & Riwayat atomik dengan Cetak Ulang",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

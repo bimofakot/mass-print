@@ -6,7 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,17 +65,23 @@ import com.massprint.massbim.core.ui.adaptive.LocalAdaptiveLayout
 import com.massprint.massbim.core.ui.theme.JetBrainsMonoFontFamily
 import com.massprint.massbim.core.ui.theme.LocalAccessibilityConfig
 import com.massprint.massbim.core.ui.theme.WarmPaperAmber
-import com.massprint.massbim.core.workspace.MassPrintUiState
 import com.massprint.massbim.core.workspace.PaperSize
+import com.massprint.massbim.core.workspace.PreviewUiState
 import com.massprint.massbim.core.workspace.PrintColorMode
 import com.massprint.massbim.core.workspace.PrintConfig
+import com.massprint.massbim.core.workspace.PrinterProfile
 
 @Composable
 fun PrintPreviewScreen(
-    uiState: MassPrintUiState,
+    previewState: PreviewUiState,
+    selectedPrinter: PrinterProfile,
     onUpdateConfig: ((PrintConfig) -> PrintConfig) -> Unit,
     onApplySmartGuardF4: () -> Unit,
     onAdjustCopies: (Int) -> Unit,
+    onPageIndexChanged: (Int) -> Unit,
+    onZoomScaleChanged: (Float) -> Unit,
+    onSetShowAdvancedSheet: (Boolean) -> Unit,
+    onSetShowPageRangeDialog: (Boolean) -> Unit,
     onStartPrint: (testPageOneOnly: Boolean) -> Unit,
     onContinueDuplexEven: () -> Unit,
     onCancelPrint: () -> Unit,
@@ -86,12 +91,9 @@ fun PrintPreviewScreen(
     val adaptive = LocalAdaptiveLayout.current
     val haptic = LocalHapticFeedback.current
 
-    var showAdvancedSheet by remember { mutableStateOf(false) }
-    var showPageRangeDialog by remember { mutableStateOf(false) }
-
-    val showSmartGuard by remember(uiState.activeDocument, uiState.printConfig.paperSize) {
+    val showSmartGuard by remember(previewState.activeDocument, previewState.printConfig.paperSize) {
         computedStateOf {
-            uiState.printConfig.isSmartGuardF4Active(uiState.activeDocument)
+            previewState.printConfig.isSmartGuardF4Active(previewState.activeDocument)
         }
     }
 
@@ -118,9 +120,13 @@ fun PrintPreviewScreen(
                     )
                 }
                 InteractivePaperStage(
-                    document = uiState.activeDocument,
-                    config = uiState.printConfig,
-                    isLoading = uiState.isPreviewLoading,
+                    document = previewState.activeDocument,
+                    config = previewState.printConfig,
+                    isLoading = previewState.isPreviewLoading,
+                    initialPageIndex = previewState.currentPageIndex,
+                    onPageIndexChanged = onPageIndexChanged,
+                    persistedZoomScale = previewState.zoomScale,
+                    onZoomScaleChanged = onZoomScaleChanged,
                     onToggleBlackAndWhite = {
                         onUpdateConfig {
                             it.copy(filter = it.filter.copy(blackAndWhite = !it.filter.blackAndWhite))
@@ -147,10 +153,14 @@ fun PrintPreviewScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                DocumentSummaryHeader(uiState)
+                DocumentSummaryHeader(
+                    title = previewState.activeDocument.title,
+                    pageCount = previewState.activeDocument.pageCount,
+                    printerName = selectedPrinter.displayName,
+                )
                 ThumbControlGrid(
-                    supportedPapers = uiState.preferences.selectedPrinter.supportedPapers,
-                    config = uiState.printConfig,
+                    supportedPapers = selectedPrinter.supportedPapers,
+                    config = previewState.printConfig,
                     onSelectPaper = { paper ->
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onUpdateConfig { it.copy(paperSize = paper) }
@@ -170,10 +180,10 @@ fun PrintPreviewScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onAdjustCopies(delta)
                     },
-                    onOpenPageRange = { showPageRangeDialog = true },
+                    onOpenPageRange = { onSetShowPageRangeDialog(true) },
                 )
                 PreviewActionBar(
-                    onOpenAdvanced = { showAdvancedSheet = true },
+                    onOpenAdvanced = { onSetShowAdvancedSheet(true) },
                     onPrintNow = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onStartPrint(false)
@@ -203,9 +213,13 @@ fun PrintPreviewScreen(
             }
 
             InteractivePaperStage(
-                document = uiState.activeDocument,
-                config = uiState.printConfig,
-                isLoading = uiState.isPreviewLoading,
+                document = previewState.activeDocument,
+                config = previewState.printConfig,
+                isLoading = previewState.isPreviewLoading,
+                initialPageIndex = previewState.currentPageIndex,
+                onPageIndexChanged = onPageIndexChanged,
+                persistedZoomScale = previewState.zoomScale,
+                onZoomScaleChanged = onZoomScaleChanged,
                 onToggleBlackAndWhite = {
                     onUpdateConfig {
                         it.copy(filter = it.filter.copy(blackAndWhite = !it.filter.blackAndWhite))
@@ -235,8 +249,8 @@ fun PrintPreviewScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     ThumbControlGrid(
-                        supportedPapers = uiState.preferences.selectedPrinter.supportedPapers,
-                        config = uiState.printConfig,
+                        supportedPapers = selectedPrinter.supportedPapers,
+                        config = previewState.printConfig,
                         onSelectPaper = { paper ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onUpdateConfig { it.copy(paperSize = paper) }
@@ -256,10 +270,10 @@ fun PrintPreviewScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onAdjustCopies(delta)
                         },
-                        onOpenPageRange = { showPageRangeDialog = true },
+                        onOpenPageRange = { onSetShowPageRangeDialog(true) },
                     )
                     PreviewActionBar(
-                        onOpenAdvanced = { showAdvancedSheet = true },
+                        onOpenAdvanced = { onSetShowAdvancedSheet(true) },
                         onPrintNow = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onStartPrint(false)
@@ -274,29 +288,29 @@ fun PrintPreviewScreen(
         }
     }
 
-    if (showAdvancedSheet) {
+    if (previewState.showAdvancedSheet) {
         AdvancedPrintSettingsSheet(
-            config = uiState.printConfig,
+            config = previewState.printConfig,
             onUpdateConfig = onUpdateConfig,
-            onDismiss = { showAdvancedSheet = false },
+            onDismiss = { onSetShowAdvancedSheet(false) },
         )
     }
 
-    if (showPageRangeDialog) {
+    if (previewState.showPageRangeDialog) {
         PageRangeDialog(
-            currentRange = uiState.printConfig.pageRangeText,
-            totalPages = uiState.activeDocument.pageCount,
-            onDismiss = { showPageRangeDialog = false },
+            currentRange = previewState.printConfig.pageRangeText,
+            totalPages = previewState.activeDocument.pageCount,
+            onDismiss = { onSetShowPageRangeDialog(false) },
             onConfirm = { newRange ->
                 onUpdateConfig { it.copy(pageRangeText = newRange) }
-                showPageRangeDialog = false
+                onSetShowPageRangeDialog(false)
             },
         )
     }
 
-    if (uiState.printJob.isActive) {
+    if (previewState.printJob.isActive) {
         PrintProgressSheet(
-            session = uiState.printJob,
+            session = previewState.printJob,
             onContinueDuplexEven = onContinueDuplexEven,
             onCancelPrint = onCancelPrint,
             onDismiss = onDismissPrintSheet,
@@ -305,7 +319,11 @@ fun PrintPreviewScreen(
 }
 
 @Composable
-private fun DocumentSummaryHeader(uiState: MassPrintUiState) {
+private fun DocumentSummaryHeader(
+    title: String,
+    pageCount: Int,
+    printerName: String,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -317,12 +335,12 @@ private fun DocumentSummaryHeader(uiState: MassPrintUiState) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = uiState.activeDocument.title,
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "${uiState.preferences.selectedPrinter.displayName} • ${uiState.activeDocument.pageCount} halaman",
+                text = "$printerName • $pageCount halaman",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -381,7 +399,6 @@ private fun SmartGuardF4Banner(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThumbControlGrid(
     supportedPapers: List<PaperSize>,

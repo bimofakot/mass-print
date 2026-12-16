@@ -25,8 +25,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -47,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,8 @@ import com.massprint.massbim.core.ui.components.MiniBrandMark
 import com.massprint.massbim.core.ui.theme.MassPrintTheme
 import com.massprint.massbim.core.workspace.DocumentSourceType
 import com.massprint.massbim.core.workspace.MassPrintViewModel
+import com.massprint.massbim.core.workspace.PreviewViewModel
+import com.massprint.massbim.studio.StudioViewModel
 import com.massprint.massbim.ui.history.PrintHistoryScreen
 import com.massprint.massbim.ui.home.HomeHubScreen
 import com.massprint.massbim.ui.navigation.AppRoutes
@@ -75,11 +79,18 @@ import com.massprint.massbim.ui.preview.PdfPasswordDialog
 import com.massprint.massbim.ui.preview.PrintPreviewScreen
 import com.massprint.massbim.ui.settings.SettingsModalSheet
 import com.massprint.massbim.ui.settings.UpdatesInfoDialog
+import com.massprint.massbim.ui.studio.KtpStudioScreen
+import com.massprint.massbim.ui.studio.NozzleStudioScreen
+import com.massprint.massbim.ui.studio.PasFotoStudioScreen
 import com.massprint.massbim.ui.studio.PrintToolsScreen
+import com.massprint.massbim.ui.studio.ResiStudioScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MassPrintViewModel by viewModels()
+    private val previewViewModel: PreviewViewModel by viewModels()
+    private val studioViewModel: StudioViewModel by viewModels()
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,7 +116,11 @@ class MainActivity : ComponentActivity() {
                     dynamicColor = uiState.preferences.dynamicColor,
                     elderlyMode = uiState.preferences.elderlyMode,
                 ) {
-                    MassPrintAppShell(viewModel = viewModel)
+                    MassPrintAppShell(
+                        viewModel = viewModel,
+                        previewViewModel = previewViewModel,
+                        studioViewModel = studioViewModel,
+                    )
                 }
             }
         }
@@ -138,7 +153,6 @@ class MainActivity : ComponentActivity() {
             viewModel.openDeviceUris(
                 uris = uris,
                 sourceType = sourceHint,
-                navigateToPreview = true,
             )
             // Clear action so configuration changes don't re-import the same intent
             incoming.action = null
@@ -171,14 +185,23 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
+private fun MassPrintAppShell(
+    viewModel: MassPrintViewModel,
+    previewViewModel: PreviewViewModel,
+    studioViewModel: StudioViewModel,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val previewState by previewViewModel.uiState.collectAsStateWithLifecycle()
+    val studioState by studioViewModel.uiState.collectAsStateWithLifecycle()
+
     val adaptive = LocalAdaptiveLayout.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.HOME
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showUpdatesDialog by remember { mutableStateOf(false) }
@@ -188,11 +211,14 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(state = topAppBarState)
 
-    val isPreviewRoute = currentRoute == AppRoutes.PREVIEW
-    val topBarTitle = if (isPreviewRoute) {
-        uiState.activeDocument.title
-    } else {
-        "Mass Print"
+    val isSecondaryRoute = AppRoutes.isSecondaryRoute(currentRoute)
+    val topBarTitle = when (currentRoute) {
+        AppRoutes.PREVIEW -> previewState.activeDocument.title
+        AppRoutes.STUDIO_KTP -> "Cetak KTP / Kartu"
+        AppRoutes.STUDIO_PAS_FOTO -> "Pas Foto Otomatis"
+        AppRoutes.STUDIO_RESI -> "Label Resi Marketplace"
+        AppRoutes.STUDIO_NOZZLE -> "Cek Nozzle & Tes"
+        else -> "Mass Print"
     }
 
     fun navigateToTab(tab: AppTab) {
@@ -211,10 +237,16 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
         }
     }
 
-    LaunchedEffect(uiState.pendingPreviewNavToken) {
-        val token = uiState.pendingPreviewNavToken
-        if (token > 0L && token != handledPreviewToken) {
-            handledPreviewToken = token
+    LaunchedEffect(uiState.pendingPreviewDispatch) {
+        val dispatch = uiState.pendingPreviewDispatch
+        if (dispatch != null && dispatch.token > 0L && dispatch.token != handledPreviewToken) {
+            handledPreviewToken = dispatch.token
+            previewViewModel.openDocument(
+                document = dispatch.document,
+                selectedPrinter = uiState.preferences.selectedPrinter,
+                overrideConfig = dispatch.overrideConfig,
+            )
+            viewModel.markPreviewDispatchConsumed()
             navigateToPreview()
         }
     }
@@ -270,7 +302,7 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
                     title = topBarTitle,
                     scrollBehavior = scrollBehavior,
                     hasUpdateDot = uiState.hasUnseenUpdateBadge,
-                    showBackButton = isPreviewRoute,
+                    showBackButton = isSecondaryRoute,
                     onBackClick = { navController.popBackStack() },
                     onUpdatesClick = {
                         viewModel.markUpdateChecked()
@@ -283,7 +315,7 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
                 )
             },
             bottomBar = {
-                if (!adaptive.useNavigationRail && !isPreviewRoute) {
+                if (!adaptive.useNavigationRail && !isSecondaryRoute) {
                     NavigationBar(
                         windowInsets = WindowInsets.navigationBars,
                     ) {
@@ -316,18 +348,28 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
                         uiState = uiState,
                         scrollState = homeScrollState,
                         onToggleSimulation = viewModel::toggleSimulationMode,
-                        onSelectPrinter = viewModel::selectPrinterProfile,
+                        onSelectPrinter = { profile ->
+                            viewModel.selectPrinterProfile(profile)
+                            previewViewModel.syncPrinterDefaultPaper(profile)
+                        },
                         onOpenDemoDocument = { doc ->
                             viewModel.openDemoDocument(doc)
-                            navigateToPreview()
                         },
                         onOpenDeviceUri = { uri, sourceType ->
-                            viewModel.openDeviceUri(uri, sourceType, navigateToPreview = true)
+                            viewModel.openDeviceUri(uri, sourceType)
                         },
                         onOpenWebUrl = { url, cleanReaderMode ->
                             viewModel.openWebUrl(url, cleanReaderMode)
                         },
                         onResumeLastDocument = {
+                            val resumeDoc = uiState.lastResumeDocument
+                            if (resumeDoc != null && resumeDoc.id != previewState.activeDocument.id) {
+                                previewViewModel.openDocument(
+                                    document = resumeDoc,
+                                    selectedPrinter = uiState.preferences.selectedPrinter,
+                                    showSkeleton = false,
+                                )
+                            }
                             navigateToPreview()
                         },
                     )
@@ -335,9 +377,51 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
 
                 composable(AppRoutes.TOOLS) {
                     PrintToolsScreen(
-                        onOpenSampleInPreview = { doc ->
-                            viewModel.openDemoDocument(doc)
-                            navigateToPreview()
+                        onOpenStudioTool = { route ->
+                            navController.navigate(route) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+
+                composable(AppRoutes.STUDIO_KTP) {
+                    KtpStudioScreen(
+                        studioState = studioState,
+                        viewModel = studioViewModel,
+                        onGeneratedPdfReady = { doc ->
+                            viewModel.openStudioGeneratedDocument(doc)
+                        },
+                    )
+                }
+
+                composable(AppRoutes.STUDIO_PAS_FOTO) {
+                    PasFotoStudioScreen(
+                        studioState = studioState,
+                        viewModel = studioViewModel,
+                        onGeneratedPdfReady = { doc ->
+                            viewModel.openStudioGeneratedDocument(doc)
+                        },
+                    )
+                }
+
+                composable(AppRoutes.STUDIO_RESI) {
+                    ResiStudioScreen(
+                        studioState = studioState,
+                        viewModel = studioViewModel,
+                        onGeneratedPdfReady = { doc ->
+                            viewModel.openStudioGeneratedDocument(doc)
+                        },
+                    )
+                }
+
+                composable(AppRoutes.STUDIO_NOZZLE) {
+                    NozzleStudioScreen(
+                        studioState = studioState,
+                        selectedPrinter = uiState.preferences.selectedPrinter,
+                        viewModel = studioViewModel,
+                        onGeneratedPdfReady = { doc ->
+                            viewModel.openStudioGeneratedDocument(doc)
                         },
                     )
                 }
@@ -345,38 +429,102 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
                 composable(AppRoutes.HISTORY) {
                     PrintHistoryScreen(
                         history = uiState.history,
+                        activeDocument = previewState.activeDocument,
+                        activePrintJob = previewState.printJob,
+                        selectedPrinterName = uiState.preferences.selectedPrinter.displayName,
+                        canReprint = viewModel::canReprintEntry,
+                        onReprintEntry = { entry ->
+                            scope.launch {
+                                val doc = previewViewModel.prepareReprintDocument(entry)
+                                if (doc != null) {
+                                    previewViewModel.openDocument(
+                                        document = doc,
+                                        selectedPrinter = uiState.preferences.selectedPrinter,
+                                        overrideConfig = entry.savedConfig.toPrintConfig(),
+                                    )
+                                    viewModel.onResumeDocumentUpdated(doc)
+                                    navigateToPreview()
+                                } else {
+                                    viewModel.showStatusBanner("Arsip dokumen cetak ulang tidak ditemukan.")
+                                }
+                            }
+                        },
+                        onDeleteEntry = viewModel::deleteHistoryEntry,
                         onClearHistory = viewModel::clearHistory,
+                        onOpenActivePreview = ::navigateToPreview,
+                        onContinueDuplexEven = {
+                            previewViewModel.continueDuplexEvenPass(
+                                printer = uiState.preferences.selectedPrinter,
+                                onCacheUpdated = viewModel::refreshCacheSize,
+                            )
+                        },
+                        onCancelActivePrint = {
+                            previewViewModel.cancelPrintJob(
+                                onCacheUpdated = viewModel::refreshCacheSize,
+                            )
+                        },
                     )
                 }
 
                 composable(AppRoutes.PREVIEW) {
                     PrintPreviewScreen(
-                        uiState = uiState,
-                        onUpdateConfig = viewModel::updateConfig,
-                        onApplySmartGuardF4 = viewModel::applySmartGuardF4,
-                        onAdjustCopies = viewModel::adjustCopies,
-                        onStartPrint = viewModel::startPrint,
-                        onContinueDuplexEven = viewModel::continueDuplexEvenPass,
-                        onCancelPrint = viewModel::cancelPrintJob,
-                        onDismissPrintSheet = viewModel::dismissPrintJobSheet,
+                        previewState = previewState,
+                        selectedPrinter = uiState.preferences.selectedPrinter,
+                        onUpdateConfig = previewViewModel::updateConfig,
+                        onApplySmartGuardF4 = previewViewModel::applySmartGuardF4,
+                        onAdjustCopies = previewViewModel::adjustCopies,
+                        onPageIndexChanged = previewViewModel::setCurrentPageIndex,
+                        onZoomScaleChanged = previewViewModel::setZoomScale,
+                        onSetShowAdvancedSheet = previewViewModel::setShowAdvancedSheet,
+                        onSetShowPageRangeDialog = previewViewModel::setShowPageRangeDialog,
+                        onStartPrint = { testOnly ->
+                            if (!uiState.preferences.simulationEnabled) {
+                                viewModel.toggleSimulationMode(true)
+                            }
+                            previewViewModel.startPrint(
+                                testPageOneOnly = testOnly,
+                                printer = uiState.preferences.selectedPrinter,
+                                onCacheUpdated = viewModel::refreshCacheSize,
+                            )
+                        },
+                        onContinueDuplexEven = {
+                            previewViewModel.continueDuplexEvenPass(
+                                printer = uiState.preferences.selectedPrinter,
+                                onCacheUpdated = viewModel::refreshCacheSize,
+                            )
+                        },
+                        onCancelPrint = {
+                            previewViewModel.cancelPrintJob(
+                                onCacheUpdated = viewModel::refreshCacheSize,
+                            )
+                        },
+                        onDismissPrintSheet = previewViewModel::dismissPrintJobSheet,
                     )
                 }
             }
         }
     }
 
-    if (uiState.isConvertingDocument) {
+    if (uiState.isConvertingDocument || studioState.isGeneratingPdf) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Memproses Dokumen") },
+            title = {
+                Text(
+                    if (studioState.isGeneratingPdf) "Menyusun PDF Studio" else "Memproses Dokumen",
+                )
+            },
             text = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    LoadingIndicator(modifier = Modifier.size(36.dp))
                     Text(
-                        text = uiState.conversionMessage.ifBlank { "Menyiapkan berkas..." },
+                        text = if (studioState.isGeneratingPdf) {
+                            studioState.generatingMessage.ifBlank { "Menyiapkan PDF siap cetak..." }
+                        } else {
+                            uiState.conversionMessage.ifBlank { "Menyiapkan berkas..." }
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -390,13 +538,17 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
             prompt = prompt,
             isBusy = uiState.isConvertingDocument,
             onSubmitPassword = viewModel::submitPdfPassword,
-            onDismiss = viewModel::dismissPdfPasswordPrompt,
+            onDismiss = { viewModel.dismissPdfPasswordPrompt(previewState.activeDocument.workspaceJobId) },
         )
     }
 
-    uiState.activeErrorMessage?.let { errorMsg ->
+    val activeError = uiState.activeErrorMessage ?: studioState.errorMessage
+    activeError?.let { errorMsg ->
         AlertDialog(
-            onDismissRequest = viewModel::dismissErrorDialog,
+            onDismissRequest = {
+                viewModel.dismissErrorDialog()
+                studioViewModel.dismissError()
+            },
             icon = {
                 Icon(
                     imageVector = Icons.Outlined.ErrorOutline,
@@ -404,7 +556,7 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
                     tint = MaterialTheme.colorScheme.error,
                 )
             },
-            title = { Text("Berkas Belum Dapat Dibuka") },
+            title = { Text("Berkas Belum Dapat Diproses") },
             text = {
                 Text(
                     text = errorMsg,
@@ -412,7 +564,12 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
                 )
             },
             confirmButton = {
-                Button(onClick = viewModel::dismissErrorDialog) {
+                Button(
+                    onClick = {
+                        viewModel.dismissErrorDialog()
+                        studioViewModel.dismissError()
+                    },
+                ) {
                     Text("Mengerti")
                 }
             },
@@ -426,7 +583,11 @@ private fun MassPrintAppShell(viewModel: MassPrintViewModel) {
             onSelectThemeMode = viewModel::setThemeMode,
             onToggleDynamicColor = viewModel::setDynamicColor,
             onToggleElderlyMode = viewModel::setElderlyMode,
-            onClearCache = viewModel::clearWorkspaceCacheManual,
+            onClearCache = {
+                viewModel.clearWorkspaceCacheManual(
+                    onCleared = { previewViewModel.fallbackToDemoIfWorkspaceCleared() },
+                )
+            },
             onDismiss = { showSettingsSheet = false },
         )
     }

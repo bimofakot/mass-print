@@ -19,84 +19,74 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DocumentScanner
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Colorize
+import androidx.compose.material.icons.outlined.Portrait
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.massprint.massbim.core.workspace.DemoDocuments
-import com.massprint.massbim.core.workspace.PrintDocument
+import com.massprint.massbim.ui.navigation.AppRoutes
 
-private data class PrintToolCardItem(
+private data class StudioToolCardSpec(
     val id: String,
+    val route: String,
     val title: String,
     val description: String,
-    val phaseLabel: String,
+    val badgeText: String,
     val icon: ImageVector,
-    val sampleDocument: PrintDocument?,
 )
 
-private val phase3ToolCards = listOf(
-    PrintToolCardItem(
-        id = "merge_pdf",
-        title = "Gabung Dokumen",
-        description = "Satukan beberapa berkas A4/F4 dalam satu antrean cetak rapi.",
-        phaseLabel = "Siap Tahap 3",
-        icon = Icons.Outlined.Layers,
-        sampleDocument = DemoDocuments.suratDinasF4,
+private val v3StudioTools = listOf(
+    StudioToolCardSpec(
+        id = "ktp_card",
+        route = AppRoutes.STUDIO_KTP,
+        title = "Cetak KTP / Kartu",
+        description = "Bingkai sisi depan & belakang presisi 85,6 × 53,98 mm di 1 lembar A4 dengan garis potong.",
+        badgeText = "Bolak-Balik",
+        icon = Icons.Outlined.Badge,
     ),
-    PrintToolCardItem(
-        id = "poster_tile",
-        title = "Cetak Poster",
-        description = "Pecah gambar besar ke susunan 2×2 atau 3×3 lembar A4.",
-        phaseLabel = "Siap Tahap 3",
-        icon = Icons.Outlined.GridView,
-        sampleDocument = DemoDocuments.foto4x6,
+    StudioToolCardSpec(
+        id = "pas_foto",
+        route = AppRoutes.STUDIO_PAS_FOTO,
+        title = "Pas Foto Otomatis",
+        description = "Susun rapi 2×3, 3×4, atau 4×6 cm sebanyak 1–12 lembar dalam 1 kertas A4.",
+        badgeText = "2×3 • 3×4 • 4×6",
+        icon = Icons.Outlined.Portrait,
     ),
-    PrintToolCardItem(
-        id = "label_maker",
-        title = "Label & Stiker",
-        description = "Cetak label alamat paket dan nota thermal 58 mm untuk UMKM.",
-        phaseLabel = "Siap Tahap 3",
+    StudioToolCardSpec(
+        id = "label_resi",
+        route = AppRoutes.STUDIO_RESI,
+        title = "Label Resi Marketplace",
+        description = "Impor PDF atau gambar resi, potong tepi putih otomatis ke A6 atau 4-in-1 A4.",
+        badgeText = "Auto-Trim",
         icon = Icons.Outlined.QrCode2,
-        sampleDocument = DemoDocuments.strukThermal58,
     ),
-    PrintToolCardItem(
-        id = "scan_enhance",
-        title = "Scan Dokumen",
-        description = "Pindai kertas dengan pemutih latar otomatis & koreksi tepi.",
-        phaseLabel = "Slot Fase 2",
-        icon = Icons.Outlined.DocumentScanner,
-        sampleDocument = DemoDocuments.invoiceA4,
+    StudioToolCardSpec(
+        id = "nozzle_check",
+        route = AppRoutes.STUDIO_NOZZLE,
+        title = "Cek Nozzle & Tes",
+        description = "Buat lembar garis CMYK presisi dan teks uji untuk merawat kepala cetak.",
+        badgeText = "CMYK Presisi",
+        icon = Icons.Outlined.Colorize,
     ),
 )
 
 @Composable
 fun PrintToolsScreen(
-    onOpenSampleInPreview: (PrintDocument) -> Unit,
+    onOpenStudioTool: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedTool by remember { mutableStateOf<PrintToolCardItem?>(null) }
-
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -104,8 +94,9 @@ fun PrintToolsScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier
-                .widthIn(max = 800.dp)
-                .fillMaxSize(),
+                .widthIn(max = 820.dp)
+                .fillMaxSize()
+                .testTag("studio_tools_grid"),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -118,7 +109,7 @@ fun PrintToolsScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Koleksi alat bantu tata letak yang disiapkan untuk produktivitas cetak harian.",
+                        text = "Susun kartu, pas foto, resi belanja, dan cek nozzle menjadi PDF siap cetak dalam hitungan detik.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -126,9 +117,9 @@ fun PrintToolsScreen(
                 }
             }
 
-            items(phase3ToolCards, key = { it.id }) { tool ->
+            items(v3StudioTools, key = { it.id }) { tool ->
                 Card(
-                    onClick = { selectedTool = tool },
+                    onClick = { onOpenStudioTool(tool.route) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("tool_card_${tool.id}"),
@@ -167,7 +158,7 @@ fun PrintToolsScreen(
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                             ) {
                                 Text(
-                                    text = tool.phaseLabel,
+                                    text = tool.badgeText,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -188,37 +179,5 @@ fun PrintToolsScreen(
                 }
             }
         }
-    }
-
-    selectedTool?.let { tool ->
-        AlertDialog(
-            onDismissRequest = { selectedTool = null },
-            icon = { Icon(tool.icon, contentDescription = null) },
-            title = { Text(tool.title) },
-            text = {
-                Text(
-                    text = "${tool.description}\n\nAnda dapat langsung menguji format dokumen terkait di Layar Pratinjau sekarang.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            confirmButton = {
-                if (tool.sampleDocument != null) {
-                    Button(
-                        onClick = {
-                            val doc = tool.sampleDocument
-                            selectedTool = null
-                            onOpenSampleInPreview(doc)
-                        },
-                    ) {
-                        Text("Uji di Pratinjau")
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { selectedTool = null }) {
-                    Text("Tutup")
-                }
-            },
-        )
     }
 }

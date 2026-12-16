@@ -199,6 +199,56 @@ data class PrintJobSession(
 }
 
 @Immutable
+data class PrintConfigSnapshot(
+    val paperSize: PaperSize = PaperSize.A4,
+    val colorMode: PrintColorMode = PrintColorMode.COLOR,
+    val copies: Int = 1,
+    val pageRangeText: String = "Semua",
+    val quality: PrintQuality = PrintQuality.STANDARD,
+    val reverseOrder: Boolean = false,
+    val combineMode: PageCombineMode = PageCombineMode.NORMAL,
+    val orientation: PrintOrientation = PrintOrientation.PORTRAIT,
+    val manualDuplex: Boolean = false,
+    val blackAndWhite: Boolean = false,
+    val whitenBackground: Boolean = false,
+    val contrast: Float = 1.0f,
+) {
+    fun toPrintConfig(): PrintConfig = PrintConfig(
+        paperSize = paperSize,
+        colorMode = colorMode,
+        copies = copies,
+        pageRangeText = pageRangeText,
+        quality = quality,
+        reverseOrder = reverseOrder,
+        combineMode = combineMode,
+        orientation = orientation,
+        manualDuplex = manualDuplex,
+        filter = VisualFilterConfig(
+            blackAndWhite = blackAndWhite,
+            whitenBackground = whitenBackground,
+            contrast = contrast,
+        ),
+    )
+
+    companion object {
+        fun fromPrintConfig(config: PrintConfig): PrintConfigSnapshot = PrintConfigSnapshot(
+            paperSize = config.paperSize,
+            colorMode = config.colorMode,
+            copies = config.copies,
+            pageRangeText = config.pageRangeText,
+            quality = config.quality,
+            reverseOrder = config.reverseOrder,
+            combineMode = config.combineMode,
+            orientation = config.orientation,
+            manualDuplex = config.manualDuplex,
+            blackAndWhite = config.filter.blackAndWhite,
+            whitenBackground = config.filter.whitenBackground,
+            contrast = config.filter.contrast,
+        )
+    }
+}
+
+@Immutable
 data class PrintHistoryEntry(
     val id: String,
     val documentTitle: String,
@@ -209,4 +259,7 @@ data class PrintHistoryEntry(
     val sourceType: DocumentSourceType,
     val timestampMillis: Long,
     val wasDuplex: Boolean = false,
+    val demoDocumentId: String? = null,
+    val archivedPdfPath: String? = null,
+    val savedConfig: PrintConfigSnapshot = PrintConfigSnapshot(),
 )

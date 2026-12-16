@@ -3,8 +3,6 @@ package com.massprint.massbim.core.workspace
 import android.content.Context
 import android.content.SharedPreferences
 import com.massprint.massbim.core.ui.theme.ThemeMode
-import org.json.JSONArray
-import org.json.JSONObject
 
 data class AppPreferencesState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -49,53 +47,6 @@ class LocalWorkspaceRepository(context: Context) {
             .apply()
     }
 
-    fun loadHistory(): List<PrintHistoryEntry> {
-        val raw = prefs.getString(KEY_HISTORY_JSON, null) ?: return emptyList()
-        return runCatching {
-            val array = JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val sourceName = obj.optString("sourceType", DocumentSourceType.DOCUMENT.name)
-                    val sourceType = runCatching { DocumentSourceType.valueOf(sourceName) }
-                        .getOrDefault(DocumentSourceType.DOCUMENT)
-                    add(
-                        PrintHistoryEntry(
-                            id = obj.getString("id"),
-                            documentTitle = obj.getString("documentTitle"),
-                            printerName = obj.getString("printerName"),
-                            paperSizeLabel = obj.getString("paperSizeLabel"),
-                            copies = obj.optInt("copies", 1),
-                            totalPagesPrinted = obj.optInt("totalPagesPrinted", 1),
-                            sourceType = sourceType,
-                            timestampMillis = obj.optLong("timestampMillis", System.currentTimeMillis()),
-                            wasDuplex = obj.optBoolean("wasDuplex", false),
-                        ),
-                    )
-                }
-            }
-        }.getOrDefault(emptyList())
-    }
-
-    fun saveHistory(entries: List<PrintHistoryEntry>) {
-        val array = JSONArray()
-        entries.take(MAX_HISTORY_ITEMS).forEach { entry ->
-            val obj = JSONObject().apply {
-                put("id", entry.id)
-                put("documentTitle", entry.documentTitle)
-                put("printerName", entry.printerName)
-                put("paperSizeLabel", entry.paperSizeLabel)
-                put("copies", entry.copies)
-                put("totalPagesPrinted", entry.totalPagesPrinted)
-                put("sourceType", entry.sourceType.name)
-                put("timestampMillis", entry.timestampMillis)
-                put("wasDuplex", entry.wasDuplex)
-            }
-            array.put(obj)
-        }
-        prefs.edit().putString(KEY_HISTORY_JSON, array.toString()).apply()
-    }
-
     private companion object {
         const val PREFS_NAME = "mass_print_workspace"
         const val KEY_THEME_MODE = "theme_mode"
@@ -104,7 +55,5 @@ class LocalWorkspaceRepository(context: Context) {
         const val KEY_SIMULATION_ENABLED = "simulation_enabled"
         const val KEY_SELECTED_PRINTER = "selected_printer"
         const val KEY_LAST_DEMO_ID = "last_demo_id"
-        const val KEY_HISTORY_JSON = "history_json"
-        const val MAX_HISTORY_ITEMS = 30
     }
 }

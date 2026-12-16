@@ -1,51 +1,88 @@
-# Peta Jalan Pengembangan Mass Print
+# Peta Jalan & Spesifikasi Teknis (Roadmap) — Mass Print
 
-Dokumen ini merangkum arah pengembangan **Mass Print** (`com.massprint.massbim`) dari fondasi antarmuka awal hingga dukungan cetak multi-protokol penuh dan pemindaian dokumen cerdas. Prioritas dapat menyesuaikan masukan komunitas serta laporan perangkat printer dari pengguna.
-
----
-
-## Fase 1: Fondasi Aplikasi & Mesin Cetak Inti (`v0.1.0` s/d `v1.0.0`)
-
-- [x] **v0.1.0 — Fondasi Antarmuka, Pratinjau Cerdas & Mode Simulasi**
-  - Arsitektur Jetpack Compose + Material 3 adaptif (ponsel, tablet, dan layar lipat) berbahasa Indonesia penuh.
-  - Dukungan ukuran kertas **A4**, **F4 (215 × 330 mm)**, **A6**, **Thermal 58 mm**, dan **Thermal 80 mm**.
-  - Fitur **Smart Guard F4** untuk mencegah terpotongnya tanda tangan pada dokumen Folio/F4.
-  - Pengaturan cetak lengkap: Hitam-Putih/Berwarna, kualitas (Hemat Tinta, Standar Rapi, Foto Tajam), gabung halaman `2-in-1` / `4-in-1`, rentang halaman, urutan terbalik, Uji Halaman 1, dan Panduan Bolak-Balik Manual.
-  - Filter visual pra-cetak (Hitam-Putih, Putihkan Latar, Kontras), Studio Foto & Halaman Web, Mode Ramah Lansia, Riwayat Cetak Lokal, dan Mode Simulasi (Epson L350 & Thermal 58 mm).
-- [x] **v0.2.0 — Ruang Kerja Dokumen, Render Strip (< 15 MB RAM) & Konverter Multi-Format**
-  - Ruang kerja `DocumentWorkspace` (`cacheDir/active_job/`) dengan pembersihan otomatis berkas sementara serta dukungan *intent* masuk (`ACTION_SEND`, `ACTION_SEND_MULTIPLE`, `ACTION_VIEW`) dari WhatsApp, Galeri, dan File Manager.
-  - Mesin **Banded / Strip Rendering** per pita horizontal 256 px dengan siklus `bitmap.recycle()` langsung agar konsumsi RAM tetap `< 15 MB` untuk dokumen puluhan halaman.
-  - Konverter multi-format nyata: `PdfStripSource` (termasuk PDF terkunci sandi API 31+/35+ & panduan ramah API 24–30), `ImageProcessor` (rotasi Exif, peringatan `< 120 DPI`, filter Pure Kotlin *Putihkan Latar Dokumen*), `WebPageConverter` (`WebViewCompat` + Mode Baca Bersih + fallback `StaticLayout`), serta `OfficePureParser` (`.docx` & `.xlsx` multi-sheet murni Kotlin anti-ZIP-bomb).
-  - Deteksi otomatis rasio F4 vs A4 pada *Smart Guard Banner*, lencana peringatan DPI rendah, dan integrasi penuh ke Beranda, Layar Pratinjau, serta info pembersihan cache di Pengaturan.
-- [ ] **v0.3.0 — Cetak Thermal Bluetooth Classic & BLE**
-  - Pemindaian dan koneksi printer struk Bluetooth Classic (SPP) serta Bluetooth Low Energy (GATT).
-  - Konversi gambar, logo toko, QR Code, dan resi ke bitmap 1-bit tajam memakai algoritma **Floyd-Steinberg Dithering**.
-  - Perintah ESC/POS lengkap (potong kertas otomatis, laci kasir, densitas pemanas).
-- [ ] **v0.4.0 — Penemuan Wi-Fi Lokal (`NsdManager`) & IPP / IPP-over-USB**
-  - Penemuan printer nirkabel otomatis di jaringan Wi-Fi lokal menggunakan Android `NsdManager` (mDNS/Bonjour).
-  - Implementasi klien **IPP (Internet Printing Protocol)** dan **IPP-over-USB** untuk printer modern lintas merek tanpa driver khusus.
-- [ ] **v0.5.0 — Ekspansi Protokol Canon, HP, Brother & Pembaruan Profil Driver**
-  - Dukungan awal **Canon IVEC / BJNP**, **HP PCL**, **Brother**, dan **SPL (Samsung Printer Language)**.
-  - Sinkronisasi indeks profil driver ringan (`drivers-index.json`) secara opsional agar dukungan model baru bisa bertambah tanpa menunggu rilis APK penuh.
-- [ ] **v0.8.0 — Cetak Massal (Batch), Pemotong Resi & Pemeriksa Pembaruan APK**
-  - Antrean cetak banyak berkas sekaligus (PDF, gambar, dan paket resi marketplace/KTP siap tata letak).
-  - Pemeriksa pembaruan rilis mandiri berbasis `version.json` lengkap dengan verifikasi checksum SHA-256.
-- [ ] **v1.0.0 — Rilis Stabil Publik**
-  - Pengujian lintas seri printer populer di Indonesia bersama komunitas.
-  - Optimasi performa akhir, aksesibilitas lengkap, dan stabilitas antrean cetak jangka panjang.
+Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengembangan **Mass Print** (`com.massprint.massbim`) oleh **Massbim Dev**. Seluruh pengembangan bertahap wajib mematuhi standar teknis di bawah ini.
 
 ---
 
-## Fase 2: Ekspansi Pemindaian Dokumen (`v1.1.0+ Scan`)
+## 1. Standar Arsitektur & Kepatuhan Teknis
 
-- [ ] **v1.1.0 — Pemindai Kamera Cerdas (Dokumen A4 & F4)**
-  - Pengambilan gambar kamera dengan deteksi tepi kertas otomatis dan koreksi perspektif agar hasil lurus seperti mesin scanner datar.
-  - Peningkatan keterbacaan otomatis (pembersihan bayangan, penajaman teks, dan pemutihan latar).
-- [ ] **v1.2.0 — Mode Scan KTP, Kartu Identitas & Resi Praktis**
-  - Tata letak khusus cetak dua sisi kartu KTP/SIM dalam satu lembar A4 atau F4 secara presisi tanpa salah balik.
-  - Pemangkasan cepat resi dan dokumen lipat agar siap langsung dicetak ke printer inkjet maupun thermal.
-- [ ] **v1.3.0+ — Scan Multi-Halaman ke PDF & Alur Scan-lalu-Cetak**
-  - Gabungkan beberapa hasil pindaian ke satu berkas PDF lokal atau kirim langsung ke antrean **Mass Print** dalam sekali ketuk.
+- **Identitas & Endpoint Resmi:**
+  - Package / Application ID: `com.massprint.massbim`
+  - Repositori & CDN: `https://github.com/bimofakot/mass-print` (`raw.githubusercontent.com/bimofakot/mass-print/main/...`)
+  - Website & Email Resmi: `https://massbim.my.id` • `bimo@massbim.my.id`
+  - Endpoint Pelaporan Bug (Cloudflare Workers): `https://report.massbim.my.id`
+- **Skema Penomoran Versi (`SemVer` & `versionCode`):**
+  - Rumus `versionCode`: `MAJOR * 10000 + MINOR * 100 + PATCH` (`v0.3.0 = 300`, `v0.4.0 = 400`, `v0.5.0 = 500`, `v0.6.0 = 600`, `v1.0.0 = 10000`, `v1.1.0 = 10100`) agar tersedia 99 slot *hotfix* di tiap rilis minor.
+- **Batasan Stack & Kompatibilitas:**
+  - **100% Pure Kotlin + Jetpack Compose**, nol kode C/C++ NDK (otomatis patuh *16 KB ELF page size*), nol XML layout (`res/layout`), nol *library* eksternal berat (Apache POI, PDFBox, Retrofit, Coil).
+  - `minSdk = 24` (Android 7.0) • `targetSdk = 36` (Android 16) • `compileSdk = 37` (Android 17) • Core Library Desugaring (`desugar_jdk_libs_nio:2.1.5`).
+  - **Compose BOM `2026.12.00` (Compose `1.13.1` + Material 3 `1.5.0` stabil):** nol *deprecation warning*, nol `@OptIn` eksperimental usang; wajib `MaterialTheme.motionScheme`, `TopAppBarDefaults.pinnedScrollBehavior(state, isAtStart)`, `TextFieldState`, `SliderState`, `rememberBottomSheetState(enabledValues = setOf(Hidden, Expanded))`, `computedStateOf`, `LoadingIndicator`, `LinearWavyProgressIndicator`, `SplitButton`, dan `ButtonGroup`.
+- **Identitas Visual & UX (*Zero-Jargon*):**
+  - Palet **"Ink & Paper Studio"**: Cobalt Blue (`#2563EB`), Crisp Teal (`#0D9488`), Warm Amber (`#F59E0B`), Slate Dark (`#0F172A`), Off-White (`#F8FAFC`). Kertas pratinjau wajib selalu `#FFFFFF` di *Light* maupun *Dark Mode*.
+  - Hormati `LocalReduceMotion` (`ANIMATOR_DURATION_SCALE == 0f` → `snap()`), dukung Mode Lansia (`1.22x` font, tombol min `64.dp`), dan pastikan seluruh teks UI berbahasa Indonesia sehari-hari tanpa atribusi *"generated by"*.
+- **Daftar Periksa Wajib Setiap Rilis:**
+  1. Naikkan `versionCode` & `versionName` di `app/build.gradle.kts`.
+  2. Centang `[x]` versi terkait di `ROADMAP.md` dan tambahkan entri di `CHANGELOG.md` (+ *In-App Changelog* mulai `v0.6.0`).
+  3. Sertakan unit test JUnit agar `./gradlew testDebugUnitTest assembleDebug` lolos di CI Quality Gate.
+
+---
+
+## 2. Fase 1: Fondasi Aplikasi & Mesin Cetak Universal (`v0.1.0` – `v1.0.0`)
+
+- [x] **v0.1.0 (`versionCode: 1`) — Fondasi Antarmuka, Branding & Mode Simulasi**
+  - Tema Material 3 Expressive, Adaptive Icon Vector (`ic_launcher` + monochrome), `core-splashscreen:1.2.0`, *edge-to-edge* & `safeDrawing` *cutout*.
+  - Navigasi adaptif (`NavigationBar` 3-tab ponsel / `NavigationRail` + Split-Pane tablet) dengan slot siap pakai untuk tab ke-4 **Scan** (Fase 2).
+  - Beranda + Kartu Status Printer + Mode Simulasi (`Epson L350` & `Thermal 58mm`) + Layar Pratinjau interaktif A4 (`210×297 mm`) / F4 (`215×330 mm`) + *Smart Guard Banner*.
+
+- [x] **v0.2.0 (`versionCode: 2`) — Ruang Kerja Dokumen, Render Strip (< 15 MB RAM) & Konverter Multi-Format**
+  - `DocumentWorkspace` (`cacheDir/active_job/`) + auto-cleanup + penerima *intent* (`ACTION_SEND`, `ACTION_SEND_MULTIPLE`, `ACTION_VIEW`) dengan salin *stream* instan.
+  - `BandedStripRenderer`: render per pita horizontal `256 px` + `bitmap.recycle()` langsung (`< 15 MB` RAM).
+  - `PdfStripSource` (`PdfRenderer` + kata sandi `LoadParams` API 31+/35+), `ImageProcessor` (`ExifInterface`, peringatan `< 120 DPI`, filter *Putihkan Latar*), `WebPageConverter` (`WebView.enableSlowWholeDocumentDraw()` + `postVisualStateCallback` + fallback `StaticLayout`), dan `OfficePureParser` (`.docx`/`.xlsx` murni `ZipInputStream` + `XmlPullParser`, cek *magic bytes* ZIP `50 4B 03 04`, anti-ZIP-bomb, media base64, CSS *Fit All Columns*).
+
+- [x] **v0.3.0 (`versionCode: 300`) — Studio Alat Cetak Praktis, Ketahanan State & Riwayat Persisten**
+  - **Studio Alat Cetak (Grid 2 Kolom → PDF ke `active_job/` → Pratinjau):**
+    - *Cetak KTP / Kartu Bolak-Balik:* Bingkai geser/zoom/putar 90° sisi depan & belakang → tata presisi `85.6 × 53.98 mm` di 1 lembar A4 dengan garis potong.
+    - *Pas Foto Otomatis:* Bingkai sesuaikan rasio + `ButtonGroup` (`2×3`, `3×4`, `4×6 cm`) + `SliderState` jumlah (1–12) → kisi rapi otomatis.
+    - *Potong & Cetak Label Resi Marketplace:* Impor PDF/gambar resi, *auto-trim* tepi putih → tata ke **A6 (`105 × 148 mm`)** atau **4-in-1 A4**.
+    - *Cek Nozzle & Tes Cetak:* Generator pola garis CMYK presisi + teks uji untuk perawatan *print head*.
+  - **Pratinjau & Riwayat:** Opsi *"Coba Halaman 1 Dulu"* di `SplitButton`, `keepScreenOn` selama *Manual Duplex* / cetak, ketahanan state `PreviewViewModel` saat rotasi/lipat layar, `HistoryRepository` persisten (`filesDir/history.json` atomik + tombol *"Cetak Ulang"* + monitor antrean aktif), dan unit test Studio/History.
+
+- [ ] **v0.4.0 (`versionCode: 400`) — Mesin Cetak Hardware Universal (USB Class 7, Bluetooth Dual Stack & Wi-Fi `NsdManager`)**
+  - **Izin Just-in-Time (API 24–37, nol pop-up startup):** Explicit `PendingIntent` (`FLAG_MUTABLE` API 31+) untuk USB; `ACCESS_FINE_LOCATION` (API 24–30) vs `BLUETOOTH_SCAN` (`neverForLocation`) + `BLUETOOTH_CONNECT` (API 31+); `ACCESS_LOCAL_NETWORK` (API 37+) / `NEARBY_WIFI_DEVICES` (`neverForLocation`) dengan prioritas `NsdManager` System Picker (`DiscoveryRequest.FLAG_SHOW_PICKER`); `POST_NOTIFICATIONS` (API 33+ saat menekan Cetak); `ContextCompat.RECEIVER_EXPORTED`/`NOT_EXPORTED` sesuai jenis broadcast.
+  - **USB Multi-Interface & IEEE-1284:** Cek `FEATURE_USB_HOST`, `res/xml/usb_device_filter.xml` (Class 7), klaim **hanya** `USB_CLASS_PRINTER` (`7`) (kasus Epson L350 terpisah dari interface Scanner `0xFF`), baca IEEE-1284 (`0xA1, 0x00`: `MFG`, `MDL`, `CMD`, `VID`, `PID`), jeda stabilisasi **150 ms** khusus Samsung.
+  - **5 Jalur Protokol Pure Kotlin (terhubung `BandedStripRenderer` 256 px):**
+    1. *IPP-over-USB (`interfaceProtocol == 0x04`) & Wi-Fi IPP (`NsdManager`):* HTTP/1.1 + IPP `Print-Job (0x0002)` PWG Raster / PDF Direct.
+    2. *Epson ESC/P2 & ESC/P-R:* ESC/P2 (`0x00*3` + `ESC 0x01 @EJL 1284.4`, `ESC @`, `ESC ( R` `"REMOTE1"`, `ESC ( G`, 5-byte exact `ESC ( U`, `ESC i` PackBits RLE, `0x0C`) untuk L350/L120/L310; ESC/P-R (`startjob`/`startpage`/`dsnd` 24-bit RGB) untuk EcoTank baru.
+    3. *Canon IVEC / BJNP-USB:* XML IVEC / `BJLSTART`-`BJLEND` + Deflate raster (`PIXMA iP2770/MP287/G2010`).
+    4. *HP PCL 3 GUI / PCL 5-6, Brother Raster, Samsung/Xerox SPL.*
+    5. *Bluetooth Dual Stack:* Classic SPP (`withTimeoutOrNull(8000)`, fallback kanal 1) & BLE GATT (`CompletableDeferred` pada `onMtuChanged`/`onCharacteristicWrite`, fallback `WRITE_TYPE_NO_RESPONSE`/`DEFAULT`) + **Floyd-Steinberg 1-bit Dithering** & *buffer pacing* (15–20 ms per blok 512–1024 byte) untuk **ESC/POS** (58mm 384 dot / 80mm 576 dot) & **TSPL** (label resi).
+  - **Keandalan Transfer:** Deteksi ramah printer GDI tertutup (mis. Canon CAPT), `bulkTransfer` maks **16 KB/chunk** + `ensureActive()`, polling Bulk-IN status jujur 3 tahap (*Menyiapkan Halaman → Mengirim ke Printer → Selesai Tercetak*) + deteksi kertas habis/cover terbuka + tombol *"Batalkan Cetak"*, serta `PrintForegroundService` (`connectedDevice`) + `PARTIAL_WAKE_LOCK` (`finally` release).
+
+- [ ] **v0.5.0 (`versionCode: 500`) — Driver On-Demand GitHub CDN & Android System `PrintService`**
+  - `DriverProfileRepository`: cek cache offline `filesDir/drivers/` dulu; jika belum ada, ambil `drivers/drivers-index.json` via CDN `raw.githubusercontent.com`, cocokkan `VID:PID` → `MFG+MDL` → `CMD`, unduh profil (`< 200 KB`), verifikasi `SHA-256`, simpan atomik (disertai fallback profil generik bawaan bila offline).
+  - UX progres ramah (`LoadingIndicator` M3 `1.5.0`) + tombol *"Laporkan Printer Belum Terbaca"* (salin diagnostik atau buka `printer-report.yml`).
+  - `MassPrintSystemService` (`android.printservice.PrintService` + `BIND_PRINT_SERVICE` + `res/xml/printservice.xml`) mempublikasikan printer aktif ke menu *Print* sistem (WhatsApp, Chrome, Galeri); eksekusi cetak berjalan di *coroutine scope* milik `MassPrintSystemService` sendiri agar bebas `ForegroundServiceStartNotAllowedException` di Android 14–17.
+
+- [ ] **v0.6.0 (`versionCode: 600`) — Pengaturan 5 Kelompok, OEM Quirks, In-App Changelog & Lapor Bug (`report.massbim.my.id`)**
+  - `SettingsRepository` (`filesDir/settings.json` + `StateFlow`) & Menu Pengaturan 5 Kelompok (Cetak Bawaan, Printer & Driver Offline, Tampilan/Tema/Dynamic Color/Mode Lansia, Pembaruan & Catatan Versi, Bantuan/Diagnostik/Laporkan Masalah).
+  - `OemQuirkManager` (pintasan OTG Oppo/Vivo/Realme/OnePlus/iQOO, panduan baterai & install Xiaomi/Redmi/POCO, info jeda 150 ms Samsung) + Layar Bantuan 3 Langkah berilustrasi Canvas & Diagnostik Teknis.
+  - **In-App Changelog ("Apa yang Baru"):** Layar dekoratif gradien Cobalt→Teal dengan kartu timeline, lencana kategori berwarna (*Fitur Baru*, *Peningkatan*, *Perbaikan*), otomatis menyapa 1× saat naik versi, dan sinkron dengan `CHANGELOG.md`.
+  - **Layar Laporkan Masalah ke `https://report.massbim.my.id` (`bimo@massbim.my.id`):** Chip template cepat, validasi anti-spam minimal **10 kata** + cooldown 60 detik, upload maks **3 gambar** (`PickVisualMedia`, kompresi JPEG <= 500 KB / maks 1080 px), opsional email balasan & info perangkat/printer, header `X-MassPrint-Client: massprint-android-v1` + `X-MassPrint-App-Version` + `versionCode`, fallback `ACTION_SEND` email bila offline, serta *Crash Recovery* (`cacheDir/last_crash.txt`).
+
+- [ ] **v1.0.0 (`versionCode: 10000`) — Cetak Massal (Batch), Auto-Update In-App & Rilis Stabil Publik**
+  - Antrean cetak massal (*batch* multi-file dari `ACTION_SEND_MULTIPLE` maupun antrean gabungan PDF/foto/resi).
+  - `GitHubAppUpdater`: cek `version.json` CDN, titik indikator Teal di Top App Bar, `ModalBottomSheet` ramah awam, unduh APK via `HttpURLConnection` ke `cacheDir/updates/` dengan `LinearWavyProgressIndicator` (bebas kuota `DownloadManager` Android 16), verifikasi `SHA-256`, cek `canRequestPackageInstalls()` (API 26+), pasang via `PackageInstaller.Session` + Explicit `PendingIntent` + `InstallStatusReceiver` (`exported = false`) + `FileProvider` + pembersihan cache otomatis.
+  - Tuning R8 (`proguard-rules.pro`) dan audit penuh `AndroidManifest.xml` untuk rilis stabil publik.
+
+---
+
+## 3. Fase 2: Ekspansi Pemindaian Dokumen (`v1.1.0+` — `versionCode: 10100+`)
+
+- [ ] **v1.1.0 — Aktivasi Tab ke-4 `Scan` & Pemindai Kamera Cerdas**
+  - Aktifkan slot tab **Scan** di `MassPrintScaffold`.
+  - Integrasi kamera pemindai dokumen (ML Kit Document Scanner: deteksi tepi kertas otomatis, koreksi perspektif, pemutihan latar) -> langsung masuk ke `DocumentWorkspace` untuk pratinjau, simpan PDF, atau cetak.
+- [ ] **v1.2.0+ — Scanner Hardware USB Multifungsi & Alur Scan-lalu-Cetak**
+  - Klaim antarmuka scanner (`0xFF`/`0x06`) pada printer multifungsi (mis. Epson L350) via `HardwareSessionManager` tanpa mengganggu interface printer (`Class 7`), serta penggabungan hasil scan multi-halaman ke PDF lokal.
 
 ---
 

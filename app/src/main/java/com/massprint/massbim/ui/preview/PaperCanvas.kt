@@ -98,14 +98,18 @@ fun InteractivePaperStage(
     document: PrintDocument,
     config: PrintConfig,
     isLoading: Boolean,
+    initialPageIndex: Int = 0,
+    onPageIndexChanged: (Int) -> Unit = {},
+    persistedZoomScale: Float = 1f,
+    onZoomScaleChanged: (Float) -> Unit = {},
     onToggleBlackAndWhite: () -> Unit,
     onToggleWhitenBackground: () -> Unit,
     onContrastChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var holdingOriginal by remember { mutableStateOf(false) }
-    var zoomScale by remember { mutableFloatStateOf(1f) }
-    var panOffset by remember { mutableStateOf(Offset.Zero) }
+    var zoomScale by remember(document.id) { mutableFloatStateOf(persistedZoomScale.coerceIn(1f, 3f)) }
+    var panOffset by remember(document.id) { mutableStateOf(Offset.Zero) }
 
     val effectivePages = remember(document, config.combineMode, config.reverseOrder) {
         val base = if (config.reverseOrder) document.pages.reversed() else document.pages
@@ -113,13 +117,15 @@ fun InteractivePaperStage(
     }
 
     val pagerState = rememberPagerState(
-        initialPage = 0,
+        initialPage = initialPageIndex.coerceIn(0, maxOf(0, effectivePages.size - 1)),
         pageCount = { maxOf(1, effectivePages.size) },
     )
 
+    LaunchedEffect(pagerState.currentPage) {
+        onPageIndexChanged(pagerState.currentPage)
+    }
+
     LaunchedEffect(document.id, config.combineMode, config.reverseOrder) {
-        zoomScale = 1f
-        panOffset = Offset.Zero
         if (pagerState.currentPage >= effectivePages.size) {
             pagerState.scrollToPage(0)
         }
@@ -183,6 +189,7 @@ fun InteractivePaperStage(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     val newScale = (zoomScale * zoom).coerceIn(1f, 3f)
                                     zoomScale = newScale
+                                    onZoomScaleChanged(newScale)
                                     panOffset = if (newScale > 1.02f) {
                                         Offset(
                                             x = (panOffset.x + pan.x).coerceIn(-260f, 260f),
@@ -199,8 +206,10 @@ fun InteractivePaperStage(
                                         if (zoomScale > 1.05f) {
                                             zoomScale = 1f
                                             panOffset = Offset.Zero
+                                            onZoomScaleChanged(1f)
                                         } else {
                                             zoomScale = 1.85f
+                                            onZoomScaleChanged(1.85f)
                                         }
                                     },
                                 )

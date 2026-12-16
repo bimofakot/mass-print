@@ -4,27 +4,18 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.massprint.massbim.converter.BandedStripRenderer
-import com.massprint.massbim.converter.BitmapStripSource
 import com.massprint.massbim.converter.DocumentConverterPipeline
-import com.massprint.massbim.converter.ImageProcessor
 import com.massprint.massbim.converter.ImportOutcome
-import com.massprint.massbim.converter.PdfStripSource
 import com.massprint.massbim.core.ui.theme.ThemeMode
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
 import java.io.File
-import java.util.Locale
-import java.util.UUID
 
 data class PdfPasswordPromptState(
     val jobId: String,
@@ -37,52 +28,59 @@ data class PdfPasswordPromptState(
     val remainingFiles: List<CopiedWorkspaceFile>,
 )
 
+data class PendingPreviewDispatch(
+    val token: Long,
+    val document: PrintDocument,
+    val overrideConfig: PrintConfig? = null,
+)
+
 data class MassPrintUiState(
     val preferences: AppPreferencesState = AppPreferencesState(),
-    val activeDocument: PrintDocument = DemoDocuments.suratDinasF4,
     val lastResumeDocument: PrintDocument? = null,
-    val printConfig: PrintConfig = PrintConfig(),
-    val printJob: PrintJobSession = PrintJobSession(),
     val history: List<PrintHistoryEntry> = emptyList(),
-    val isPreviewLoading: Boolean = false,
     val isConvertingDocument: Boolean = false,
     val conversionMessage: String = "",
     val activeErrorMessage: String? = null,
     val statusBannerMessage: String? = null,
     val pdfPasswordPrompt: PdfPasswordPromptState? = null,
     val cacheSizeLabel: String = "0 KB",
-    val pendingPreviewNavToken: Long = 0L,
+    val pendingPreviewDispatch: PendingPreviewDispatch? = null,
     val hasUnseenUpdateBadge: Boolean = true,
 )
 
 class MassPrintViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = LocalWorkspaceRepository(application)
-    private val workspace = DocumentWorkspace(application)
+    private val prefsRepository = AppServices.preferencesRepository(application)
+    private val historyRepository = AppServices.historyRepository(application)
+    private val workspace = AppServices.workspace(application)
 
     private val _uiState = MutableStateFlow(loadInitialState())
     val uiState: StateFlow<MassPrintUiState> = _uiState.asStateFlow()
 
-    private var activePrintJob: Job? = null
     private var activeImportJob: Job? = null
 
     init {
-        // Auto-cleanup stale temp files in cacheDir/active_job/ on startup
+        historyRepository.historyFlow
+            .onEach { entries ->
+                _uiState.update { it.copy(history = entries) }
+            }
+            .launchIn(viewModelScope)
+
         viewModelScope.launch {
-            workspace.cleanupAll()
+            // Only wipe stale cache once per cold process launch so screen rotations keep active_job files intact
+            if (AppServices.shouldRunColdStartCleanup()) {
+                workspace.cleanupAll()
+            }
             refreshCacheSize()
         }
     }
 
     private fun loadInitialState(): MassPrintUiState {
-        val prefs = repository.loadPreferences()
-        val history = repository.loadHistory()
+        val prefs = prefsRepository.loadPreferences()
+        val history = historyRepository.historyFlow.value
         val lastDoc = DemoDocuments.findById(prefs.lastOpenedDemoId)
-        val initialDoc = lastDoc ?: DemoDocuments.suratDinasF4
         return MassPrintUiState(
             preferences = prefs,
-            activeDocument = initialDoc,
             lastResumeDocument = lastDoc,
-            printConfig = PrintConfig(paperSize = prefs.selectedPrinter.defaultPaper),
             history = history,
         )
     }
@@ -94,20 +92,18 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun clearWorkspaceCacheManual() {
+    fun clearWorkspaceCacheManual(onCleared: () -> Unit = {}) {
         viewModelScope.launch {
             workspace.cleanupAll()
             val bytes = workspace.calculateCacheSizeBytes()
             _uiState.update { state ->
-                val resetToDemo = !state.activeDocument.isDemo
-                val fallbackDoc = DemoDocuments.suratDinasF4
                 state.copy(
                     cacheSizeLabel = DocumentWorkspace.formatCacheSize(bytes),
-                    activeDocument = if (resetToDemo) fallbackDoc else state.activeDocument,
                     lastResumeDocument = if (state.lastResumeDocument?.isDemo == false) null else state.lastResumeDocument,
                     statusBannerMessage = "Cache sementara active_job berhasil dibersihkan.",
                 )
             }
+            onCleared()
         }
     }
 
@@ -117,6 +113,10 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun dismissStatusBanner() {
         _uiState.update { it.copy(statusBannerMessage = null) }
+    }
+
+    fun showStatusBanner(message: String) {
+        _uiState.update { it.copy(statusBannerMessage = message) }
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -137,15 +137,6 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun selectPrinterProfile(profile: PrinterProfile) {
         updatePreferences { it.copy(selectedPrinter = profile, simulationEnabled = true) }
-        _uiState.update { state ->
-            val currentPaper = state.printConfig.paperSize
-            val adjustedPaper = if (currentPaper in profile.supportedPapers) {
-                currentPaper
-            } else {
-                profile.defaultPaper
-            }
-            state.copy(printConfig = state.printConfig.copy(paperSize = adjustedPaper))
-        }
     }
 
     fun markUpdateChecked() {
@@ -153,41 +144,59 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun openDemoDocument(document: PrintDocument) {
-        val printer = _uiState.value.preferences.selectedPrinter
-        val defaultPaper = when {
-            document.nativePaperSize == PaperSize.THERMAL_58 -> PaperSize.THERMAL_58
-            printer == PrinterProfile.THERMAL_58_SIM -> PaperSize.THERMAL_58
-            else -> PaperSize.A4
-        }
-        val defaultQuality = if (document.sourceType == DocumentSourceType.PHOTO) {
-            PrintQuality.SHARP_PHOTO
-        } else {
-            PrintQuality.STANDARD
-        }
-
         updatePreferences { it.copy(lastOpenedDemoId = document.id) }
         _uiState.update { state ->
             state.copy(
-                activeDocument = document,
                 lastResumeDocument = document,
-                printConfig = PrintConfig(
-                    paperSize = defaultPaper,
-                    quality = defaultQuality,
-                    colorMode = if (printer == PrinterProfile.THERMAL_58_SIM) {
-                        PrintColorMode.MONOCHROME
-                    } else {
-                        PrintColorMode.COLOR
-                    },
-                ),
-                isPreviewLoading = true,
                 statusBannerMessage = null,
+                pendingPreviewDispatch = PendingPreviewDispatch(
+                    token = System.currentTimeMillis(),
+                    document = document,
+                ),
             )
         }
         viewModelScope.launch {
             workspace.cleanupOldJobs(keepJobId = null)
             refreshCacheSize()
         }
-        triggerBriefSkeletonLoad()
+    }
+
+    fun openStudioGeneratedDocument(document: PrintDocument) {
+        val defaultConfig = PrintConfig(
+            paperSize = document.nativePaperSize,
+            colorMode = if (_uiState.value.preferences.selectedPrinter == PrinterProfile.THERMAL_58_SIM) {
+                PrintColorMode.MONOCHROME
+            } else {
+                PrintColorMode.COLOR
+            },
+            quality = if (document.sourceType == DocumentSourceType.PHOTO) {
+                PrintQuality.SHARP_PHOTO
+            } else {
+                PrintQuality.STANDARD
+            },
+        )
+        _uiState.update { state ->
+            state.copy(
+                lastResumeDocument = document,
+                pendingPreviewDispatch = PendingPreviewDispatch(
+                    token = System.currentTimeMillis(),
+                    document = document,
+                    overrideConfig = defaultConfig,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            workspace.cleanupOldJobs(keepJobId = document.workspaceJobId)
+            refreshCacheSize()
+        }
+    }
+
+    fun markPreviewDispatchConsumed() {
+        _uiState.update { it.copy(pendingPreviewDispatch = null) }
+    }
+
+    fun onResumeDocumentUpdated(document: PrintDocument) {
+        _uiState.update { it.copy(lastResumeDocument = document) }
     }
 
     fun openWebUrl(url: String, cleanReaderMode: Boolean = true) {
@@ -211,19 +220,18 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
                 rawUrl = url,
                 cleanReaderMode = cleanReaderMode,
             )
-            handleImportOutcome(outcome, navigateToPreview = true)
+            handleImportOutcome(outcome)
             refreshCacheSize()
         }
     }
 
-    fun openDeviceUri(uri: Uri, sourceType: DocumentSourceType, navigateToPreview: Boolean = true) {
-        openDeviceUris(listOf(uri), sourceType, navigateToPreview)
+    fun openDeviceUri(uri: Uri, sourceType: DocumentSourceType) {
+        openDeviceUris(listOf(uri), sourceType)
     }
 
     fun openDeviceUris(
         uris: List<Uri>,
         sourceType: DocumentSourceType,
-        navigateToPreview: Boolean = true,
     ) {
         if (uris.isEmpty()) return
         activeImportJob?.cancel()
@@ -246,7 +254,7 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
                 uris = uris,
                 sourceHint = sourceType,
             )
-            handleImportOutcome(outcome, navigateToPreview = navigateToPreview)
+            handleImportOutcome(outcome)
             refreshCacheSize()
         }
     }
@@ -272,27 +280,49 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
                 alreadyParsedPages = prompt.alreadyParsedPages,
                 remainingFiles = prompt.remainingFiles,
             )
-            handleImportOutcome(outcome, navigateToPreview = true)
+            handleImportOutcome(outcome)
             refreshCacheSize()
         }
     }
 
-    fun dismissPdfPasswordPrompt() {
+    fun dismissPdfPasswordPrompt(activeJobId: String?) {
         _uiState.update { it.copy(pdfPasswordPrompt = null, isConvertingDocument = false) }
         viewModelScope.launch {
-            workspace.cleanupOldJobs(keepJobId = _uiState.value.activeDocument.workspaceJobId)
+            workspace.cleanupOldJobs(keepJobId = activeJobId)
             refreshCacheSize()
         }
     }
 
-    private fun handleImportOutcome(outcome: ImportOutcome, navigateToPreview: Boolean) {
+    fun canReprintEntry(entry: PrintHistoryEntry): Boolean = historyRepository.canReprint(entry)
+
+    fun deleteHistoryEntry(entryId: String) {
+        viewModelScope.launch {
+            historyRepository.removeEntry(entryId)
+        }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            historyRepository.clearHistory()
+        }
+    }
+
+    private fun handleImportOutcome(outcome: ImportOutcome) {
         when (outcome) {
             is ImportOutcome.Success -> {
-                openConvertedDocument(
-                    document = outcome.document,
-                    warningNote = outcome.warningNote,
-                    navigateToPreview = navigateToPreview,
-                )
+                _uiState.update { state ->
+                    state.copy(
+                        lastResumeDocument = outcome.document,
+                        isConvertingDocument = false,
+                        conversionMessage = "",
+                        pdfPasswordPrompt = null,
+                        statusBannerMessage = outcome.warningNote,
+                        pendingPreviewDispatch = PendingPreviewDispatch(
+                            token = System.currentTimeMillis(),
+                            document = outcome.document,
+                        ),
+                    )
+                }
             }
             is ImportOutcome.PasswordRequired -> {
                 _uiState.update {
@@ -325,350 +355,10 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private fun openConvertedDocument(
-        document: PrintDocument,
-        warningNote: String?,
-        navigateToPreview: Boolean,
-    ) {
-        val printer = _uiState.value.preferences.selectedPrinter
-        val initialPaper = when {
-            printer == PrinterProfile.THERMAL_58_SIM -> PaperSize.THERMAL_58
-            document.isF4Aspect -> PaperSize.A4 // Keep A4 initially so Smart Guard F4 Banner alerts user clearly
-            document.sourceType == DocumentSourceType.PHOTO -> PaperSize.A6
-            else -> PaperSize.A4
-        }
-        _uiState.update { state ->
-            state.copy(
-                activeDocument = document,
-                lastResumeDocument = document,
-                printConfig = PrintConfig(
-                    paperSize = initialPaper,
-                    quality = if (document.sourceType == DocumentSourceType.PHOTO) {
-                        PrintQuality.SHARP_PHOTO
-                    } else {
-                        PrintQuality.STANDARD
-                    },
-                    colorMode = if (printer == PrinterProfile.THERMAL_58_SIM) {
-                        PrintColorMode.MONOCHROME
-                    } else {
-                        PrintColorMode.COLOR
-                    },
-                ),
-                isConvertingDocument = false,
-                conversionMessage = "",
-                pdfPasswordPrompt = null,
-                statusBannerMessage = warningNote,
-                isPreviewLoading = true,
-                pendingPreviewNavToken = if (navigateToPreview) {
-                    System.currentTimeMillis()
-                } else {
-                    state.pendingPreviewNavToken
-                },
-            )
-        }
-        triggerBriefSkeletonLoad()
-    }
-
-    private fun triggerBriefSkeletonLoad() {
-        viewModelScope.launch {
-            delay(280)
-            _uiState.update { it.copy(isPreviewLoading = false) }
-        }
-    }
-
-    fun updateConfig(transform: (PrintConfig) -> PrintConfig) {
-        _uiState.update { state ->
-            state.copy(printConfig = transform(state.printConfig))
-        }
-    }
-
-    fun applySmartGuardF4() {
-        updateConfig { it.copy(paperSize = PaperSize.F4) }
-    }
-
-    fun adjustCopies(delta: Int) {
-        updateConfig { cfg ->
-            cfg.copy(copies = (cfg.copies + delta).coerceIn(1, 99))
-        }
-    }
-
-    fun startPrint(testPageOneOnly: Boolean = false) {
-        val currentState = _uiState.value
-        if (!currentState.preferences.simulationEnabled) {
-            updatePreferences { it.copy(simulationEnabled = true) }
-        }
-
-        val doc = currentState.activeDocument
-        val cfg = currentState.printConfig
-        val selectedPages = if (testPageOneOnly) {
-            listOf(1)
-        } else {
-            cfg.resolveSelectedPageNumbers(doc.pageCount)
-        }
-
-        val useManualDuplex = cfg.manualDuplex && selectedPages.size > 1 && !testPageOneOnly
-        val oddPages = if (useManualDuplex) selectedPages.filterIndexed { index, _ -> index % 2 == 0 } else selectedPages
-        val evenPages = if (useManualDuplex) selectedPages.filterIndexed { index, _ -> index % 2 == 1 } else emptyList()
-
-        activePrintJob?.cancel()
-        activePrintJob = viewModelScope.launch {
-            runPrintPass(
-                doc = doc,
-                cfg = cfg,
-                pagesToPrint = oddPages,
-                duplexPass = if (useManualDuplex) 1 else 0,
-                oddPages = oddPages,
-                evenPages = evenPages,
-                isTestPageOneOnly = testPageOneOnly,
-            )
-        }
-    }
-
-    fun continueDuplexEvenPass() {
-        val state = _uiState.value
-        val job = state.printJob
-        if (job.stage != PrintStage.WAITING_PAPER_FLIP) return
-
-        activePrintJob?.cancel()
-        activePrintJob = viewModelScope.launch {
-            runPrintPass(
-                doc = state.activeDocument,
-                cfg = state.printConfig,
-                pagesToPrint = job.evenPages,
-                duplexPass = 2,
-                oddPages = job.oddPages,
-                evenPages = job.evenPages,
-                isTestPageOneOnly = false,
-            )
-        }
-    }
-
-    private suspend fun runPrintPass(
-        doc: PrintDocument,
-        cfg: PrintConfig,
-        pagesToPrint: List<Int>,
-        duplexPass: Int,
-        oddPages: List<Int>,
-        evenPages: List<Int>,
-        isTestPageOneOnly: Boolean,
-    ) {
-        val passLabel = when (duplexPass) {
-            1 -> "Tahap Ganjil (${pagesToPrint.joinToString(", ")})"
-            2 -> "Tahap Genap (${pagesToPrint.joinToString(", ")})"
-            else -> if (isTestPageOneOnly) "Uji Halaman 1" else "${pagesToPrint.size} halaman × ${cfg.copies} salinan"
-        }
-
-        _uiState.update {
-            it.copy(
-                printJob = PrintJobSession(
-                    stage = PrintStage.PREPARING,
-                    progress = 0.10f,
-                    statusMessage = "Merender Pita 256 px...",
-                    detailMessage = "Menyiapkan ${cfg.paperSize.displayName} • ${cfg.quality.label} ($passLabel)",
-                    duplexPass = duplexPass,
-                    oddPages = oddPages,
-                    evenPages = evenPages,
-                    isTestPageOneOnly = isTestPageOneOnly,
-                ),
-            )
-        }
-
-        // Exercise real BandedStripRenderer (< 15 MB RAM) on real document pages
-        val peakMb = withContext(Dispatchers.Default) {
-            var peakStripBytes = 0L
-            val targetStripWidthPx = when (cfg.quality) {
-                PrintQuality.INK_SAVER -> 820
-                PrintQuality.STANDARD -> 1240
-                PrintQuality.SHARP_PHOTO -> 1654
-            }
-            val total = pagesToPrint.size.coerceAtLeast(1)
-            pagesToPrint.forEachIndexed { idx, pageNum ->
-                if (!isActive) return@withContext 0f
-                val page = doc.pages.getOrNull(pageNum - 1)
-                if (page != null && page.sourceFilePath != null) {
-                    val file = File(page.sourceFilePath)
-                    if (file.exists()) {
-                        when (page.renderKind) {
-                            PageRenderKind.PDF_FILE -> {
-                                PdfStripSource.openForStripRendering(
-                                    file = file,
-                                    pageIndex = page.sourcePageIndex,
-                                    password = page.pdfPassword,
-                                )?.use { src ->
-                                    val ratio = src.pageHeightPt.toFloat() / src.pageWidthPt.coerceAtLeast(1).toFloat()
-                                    val targetH = (targetStripWidthPx * ratio).toInt().coerceAtLeast(256)
-                                    val stats = BandedStripRenderer.renderPageInStrips(
-                                        source = src,
-                                        targetWidthPx = targetStripWidthPx,
-                                        targetHeightPx = targetH,
-                                        colorMode = cfg.colorMode,
-                                        filter = cfg.filter,
-                                    ) {
-                                        // Strip processed & recycled immediately
-                                    }
-                                    if (stats.peakStripBytes > peakStripBytes) peakStripBytes = stats.peakStripBytes
-                                }
-                            }
-                            PageRenderKind.IMAGE_FILE -> {
-                                val decoded = ImageProcessor.decodeSampledAndOriented(file, maxDimensionPx = targetStripWidthPx)
-                                if (decoded != null) {
-                                    try {
-                                        BitmapStripSource(decoded.bitmap).use { src ->
-                                            val ratio = decoded.bitmap.height.toFloat() / decoded.bitmap.width.coerceAtLeast(1).toFloat()
-                                            val targetH = (targetStripWidthPx * ratio).toInt().coerceAtLeast(256)
-                                            val stats = BandedStripRenderer.renderPageInStrips(
-                                                source = src,
-                                                targetWidthPx = targetStripWidthPx,
-                                                targetHeightPx = targetH,
-                                                colorMode = cfg.colorMode,
-                                                filter = cfg.filter,
-                                            ) {}
-                                            if (stats.peakStripBytes > peakStripBytes) peakStripBytes = stats.peakStripBytes
-                                        }
-                                    } finally {
-                                        if (!decoded.bitmap.isRecycled) decoded.bitmap.recycle()
-                                    }
-                                }
-                            }
-                            PageRenderKind.DEMO_VECTOR -> Unit
-                        }
-                    }
-                }
-                yield()
-                val prepProgress = 0.12f + (0.34f * (idx + 1).toFloat() / total.toFloat())
-                _uiState.update { state ->
-                    state.copy(
-                        printJob = state.printJob.copy(
-                            progress = prepProgress,
-                            detailMessage = "Merender pita halaman $pageNum ($passLabel)",
-                        ),
-                    )
-                }
-            }
-            if (peakStripBytes > 0L) peakStripBytes / (1024f * 1024f) else 1.2f
-        }
-
-        delay(320)
-
-        val printerName = _uiState.value.preferences.selectedPrinter.displayName
-        val peakText = String.format(Locale.forLanguageTag("id-ID"), "%.1f MB", peakMb)
-        _uiState.update {
-            it.copy(
-                printJob = it.printJob.copy(
-                    stage = PrintStage.SENDING,
-                    progress = 0.60f,
-                    statusMessage = "Mengirim ke Printer...",
-                    detailMessage = "$printerName • Puncak RAM strip: $peakText (< 15 MB)",
-                ),
-            )
-        }
-        delay(550)
-        _uiState.update {
-            it.copy(printJob = it.printJob.copy(progress = 0.88f))
-        }
-        delay(480)
-
-        if (duplexPass == 1 && evenPages.isNotEmpty()) {
-            _uiState.update {
-                it.copy(
-                    printJob = it.printJob.copy(
-                        stage = PrintStage.WAITING_PAPER_FLIP,
-                        progress = 0.50f,
-                        statusMessage = "Balik Tumpukan Kertas",
-                        detailMessage = "Sisi ganjil selesai. Putar tumpukan kertas lalu tekan Lanjut Cetak Sisi Genap.",
-                    ),
-                )
-            }
-            return
-        }
-
-        val totalPrinted = if (isTestPageOneOnly) 1 else (oddPages.size + evenPages.size) * cfg.copies
-        _uiState.update {
-            it.copy(
-                printJob = it.printJob.copy(
-                    stage = PrintStage.COMPLETED,
-                    progress = 1f,
-                    statusMessage = "Selesai Tercetak!",
-                    detailMessage = "$totalPrinted halaman berhasil disimulasikan ke $printerName (Puncak strip: $peakText).",
-                ),
-            )
-        }
-
-        // Auto-cleanup transient spool/stale cache after job finishes
-        workspace.cleanupAfterJobFinished(activePreviewJobId = doc.workspaceJobId)
-        refreshCacheSize()
-
-        recordHistory(
-            doc = doc,
-            printerName = printerName,
-            paperSizeLabel = cfg.paperSize.displayName,
-            copies = if (isTestPageOneOnly) 1 else cfg.copies,
-            totalPages = totalPrinted,
-            wasDuplex = duplexPass == 2,
-        )
-    }
-
-    fun cancelPrintJob() {
-        activePrintJob?.cancel()
-        activePrintJob = null
-        val activeJobId = _uiState.value.activeDocument.workspaceJobId
-        viewModelScope.launch {
-            workspace.cleanupAfterJobFinished(activePreviewJobId = activeJobId)
-            refreshCacheSize()
-        }
-        _uiState.update {
-            it.copy(
-                printJob = PrintJobSession(
-                    stage = PrintStage.CANCELLED,
-                    progress = 0f,
-                    statusMessage = "Pencetakan Dibatalkan",
-                    detailMessage = "Antrean printer dan berkas sementara job telah dibersihkan dengan aman.",
-                ),
-            )
-        }
-    }
-
-    fun dismissPrintJobSheet() {
-        activePrintJob?.cancel()
-        activePrintJob = null
-        _uiState.update { it.copy(printJob = PrintJobSession()) }
-    }
-
-    fun clearHistory() {
-        repository.saveHistory(emptyList())
-        _uiState.update { it.copy(history = emptyList()) }
-    }
-
-    private fun recordHistory(
-        doc: PrintDocument,
-        printerName: String,
-        paperSizeLabel: String,
-        copies: Int,
-        totalPages: Int,
-        wasDuplex: Boolean,
-    ) {
-        val entry = PrintHistoryEntry(
-            id = UUID.randomUUID().toString(),
-            documentTitle = doc.title,
-            printerName = printerName,
-            paperSizeLabel = paperSizeLabel,
-            copies = copies,
-            totalPagesPrinted = totalPages,
-            sourceType = doc.sourceType,
-            timestampMillis = System.currentTimeMillis(),
-            wasDuplex = wasDuplex,
-        )
-        _uiState.update { state ->
-            val updated = listOf(entry) + state.history
-            repository.saveHistory(updated)
-            state.copy(history = updated)
-        }
-    }
-
     private fun updatePreferences(transform: (AppPreferencesState) -> AppPreferencesState) {
         _uiState.update { state ->
             val updated = transform(state.preferences)
-            repository.savePreferences(updated)
+            prefsRepository.savePreferences(updated)
             state.copy(preferences = updated)
         }
     }
