@@ -8,11 +8,12 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
 
 - **Identitas & Endpoint Resmi:**
   - Package / Application ID: `com.massprint.massbim`
-  - Repositori & CDN: `https://github.com/bimofakot/mass-print` (`raw.githubusercontent.com/bimofakot/mass-print/main/...`)
+  - Repositori & CDN Driver: `https://github.com/bimofakot/mass-print` (`raw.githubusercontent.com/bimofakot/mass-print/main/...`)
+  - Metadata Pembaruan Aplikasi (`version.json`): `https://github.com/bimofakot/mass-print/releases/latest/download/version.json` (disediakan otomatis sebagai aset GitHub Release)
   - Website & Email Resmi: `https://massbim.my.id` • `bimo@massbim.my.id`
   - Endpoint Pelaporan Bug (Cloudflare Workers): `https://report.massbim.my.id`
 - **Skema Penomoran Versi (`SemVer` & `versionCode`):**
-  - Rumus `versionCode`: `MAJOR * 10000 + MINOR * 100 + PATCH` (`v0.3.0 = 300`, `v0.4.0 = 400`, `v0.5.0 = 500`, `v0.6.0 = 600`, `v1.0.0 = 10000`, `v1.1.0 = 10100`) agar tersedia 99 slot *hotfix* di tiap rilis minor.
+  - Alokasi 2 digit `x.yy.z` sesuai standar *SemVer* tanpa *leading zero* dengan rumus `versionCode`: `MAJOR * 10000 + MINOR * 100 + PATCH` (`v0.3.0 = 300`, `v0.4.0 = 400`, `v0.5.0 = 500`, `v0.6.0 = 600`, `v1.0.0 = 10000`, `v1.1.0 = 10100`) agar tersedia 99 slot *hotfix* di tiap rilis minor.
 - **Batasan Stack & Kompatibilitas:**
   - **100% Pure Kotlin + Jetpack Compose**, nol kode C/C++ NDK (otomatis patuh *16 KB ELF page size*), nol XML layout (`res/layout`), nol *library* eksternal berat (Apache POI, PDFBox, Retrofit, Coil).
   - `minSdk = 24` (Android 7.0) • `targetSdk = 36` (Android 16) • `compileSdk = 37` (Android 17) • Core Library Desugaring (`desugar_jdk_libs_nio:2.1.5`).
@@ -71,7 +72,7 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
 
 - [ ] **v1.0.0 (`versionCode: 10000`) — Cetak Massal (Batch), Auto-Update In-App & Rilis Stabil Publik**
   - Antrean cetak massal (*batch* multi-file dari `ACTION_SEND_MULTIPLE` maupun antrean gabungan PDF/foto/resi).
-  - `GitHubAppUpdater`: cek `version.json` CDN, titik indikator Teal di Top App Bar, `ModalBottomSheet` ramah awam, unduh APK via `HttpURLConnection` ke `cacheDir/updates/` dengan `LinearWavyProgressIndicator` (bebas kuota `DownloadManager` Android 16), verifikasi `SHA-256`, cek `canRequestPackageInstalls()` (API 26+), pasang via `PackageInstaller.Session` + Explicit `PendingIntent` + `InstallStatusReceiver` (`exported = false`) + `FileProvider` + pembersihan cache otomatis.
+  - `GitHubAppUpdater`: cek `https://github.com/bimofakot/mass-print/releases/latest/download/version.json` (aset GitHub Release), titik indikator Teal di Top App Bar, `ModalBottomSheet` ramah awam, unduh APK via `HttpURLConnection` ke `cacheDir/updates/` dengan `LinearWavyProgressIndicator` (bebas kuota `DownloadManager` Android 16), verifikasi `SHA-256`, cek `canRequestPackageInstalls()` (API 26+), pasang via `PackageInstaller.Session` + Explicit `PendingIntent` + `InstallStatusReceiver` (`exported = false`) + `FileProvider` + pembersihan cache otomatis.
   - Tuning R8 (`proguard-rules.pro`) dan audit penuh `AndroidManifest.xml` untuk rilis stabil publik.
 
 ---

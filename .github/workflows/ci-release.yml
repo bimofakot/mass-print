@@ -111,7 +111,7 @@ jobs:
           echo "sha256_file=${TARGET_APK}.sha256" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA256_HASH" >> "$GITHUB_OUTPUT"
 
-      - name: Perbarui version.json
+      - name: Siapkan version.json untuk Aset Rilis
         if: steps.version.outputs.tag_exists == 'false'
         env:
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
@@ -126,45 +126,39 @@ jobs:
           version_name = os.environ["VERSION_NAME"]
           sha256 = os.environ["APK_SHA256"]
 
-          with open("version.json", "r", encoding="utf-8") as f:
-              data = json.load(f)
-
-          data["versionCode"] = version_code
-          data["versionName"] = version_name
-          data["apkUrl"] = f"https://github.com/bimofakot/mass-print/releases/download/v{version_name}/MassPrint-v{version_name}.apk"
-          data["sha256"] = sha256
+          data = {
+              "versionCode": version_code,
+              "versionName": version_name,
+              "changelogId": f"Rilis Mass Print v{version_name}. Cek catatan perubahan lengkap di aplikasi atau GitHub Releases.",
+              "apkUrl": f"https://github.com/bimofakot/mass-print/releases/download/v{version_name}/MassPrint-v{version_name}.apk",
+              "sha256": sha256,
+          }
 
           with open("version.json", "w", encoding="utf-8") as f:
               json.dump(data, f, ensure_ascii=False, indent=2)
               f.write("\n")
           EOF
 
-      - name: Commit version.json & Publikasikan Tag Git Secara Atomik
+      - name: Publikasikan Tag Git Secara Aman
         if: steps.version.outputs.tag_exists == 'false'
         run: |
           VERSION_NAME="${{ steps.version.outputs.version_name }}"
           git config user.name "Massbim Dev Release Bot"
           git config user.email "noreply@massbim.my.id"
-
-          git add version.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(release): perbarui version.json untuk v${VERSION_NAME} [skip ci]"
-          fi
-
           git tag -a "v${VERSION_NAME}" -m "Mass Print v${VERSION_NAME}"
 
           PUSH_SUCCESS=false
           for ATTEMPT in 1 2 3; do
-            if git push --atomic origin HEAD:main "refs/tags/v${VERSION_NAME}"; then
+            if git push origin "refs/tags/v${VERSION_NAME}"; then
               PUSH_SUCCESS=true
               break
             fi
-            echo "Percobaan push ke-${ATTEMPT} gagal, mencoba ulang dalam 5 detik..."
+            echo "Percobaan push tag ke-${ATTEMPT} gagal, mencoba ulang dalam 5 detik..."
             sleep 5
           done
 
           if [ "$PUSH_SUCCESS" != "true" ]; then
-            echo "Gagal mempublikasikan commit version.json dan tag v${VERSION_NAME} setelah 3 percobaan."
+            echo "Gagal mempublikasikan tag v${VERSION_NAME} setelah 3 percobaan."
             exit 1
           fi
 
@@ -192,3 +186,4 @@ jobs:
           files: |
             ${{ steps.artifact.outputs.apk_file }}
             ${{ steps.artifact.outputs.sha256_file }}
+            version.json
