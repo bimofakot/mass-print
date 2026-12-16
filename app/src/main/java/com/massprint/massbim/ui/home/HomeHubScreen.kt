@@ -306,6 +306,7 @@ fun HomeHubScreen(
     if (showPrinterPickerSheet) {
         HardwarePrinterPickerSheet(
             discoveryState = uiState.hardwareDiscovery,
+            driverSyncState = uiState.driverSyncState,
             selectedHardwarePrinter = uiState.selectedHardwarePrinter,
             simulationEnabled = uiState.preferences.simulationEnabled,
             selectedSimulationProfile = uiState.preferences.selectedPrinter,

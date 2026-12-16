@@ -7,7 +7,29 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- Driver *on-demand* via GitHub CDN (`drivers/drivers-index.json`, verifikasi SHA-256) dan integrasi menu *Print* sistem Android (`MassPrintSystemService`).
+- Menu Pengaturan 5 Kelompok, penyesuaian OEM (*OemQuirkManager*), catatan pembaruan interaktif di aplikasi (*In-App Changelog*), serta pelaporan masalah ke `report.massbim.my.id`.
+
+---
+
+## [0.5.0] - 2026-12-16
+
+Rilis **Tahap 5** yang menghadirkan **Driver On-Demand GitHub CDN** dengan verifikasi **SHA-256** serta integrasi penuh ke menu **Cetak Sistem Android (`MassPrintSystemService`)** agar pengguna bisa mencetak langsung dari WhatsApp, Chrome, dan Galeri.
+
+### Ditambahkan
+- **Repositori Driver On-Demand (`DriverProfileRepository`):**
+  - Memeriksa cache offline `filesDir/drivers/` terlebih dahulu sebelum mengakses jaringan.
+  - Mengunduh katalog `drivers/drivers-index.json` via CDN `raw.githubusercontent.com`, mencocokkan berurutan `VID:PID` → `MFG+MDL` → `CMD`, mengunduh profil JSON (`< 200 KB`), memverifikasi checksum **SHA-256**, dan menyimpannya secara atomik (`.tmp` + `fd.sync()` + pemindahan atomik).
+  - Menyediakan fallback profil generik bawaan per protokol ketika perangkat sedang offline atau model belum terdaftar, serta melengkapi `drivers/drivers-index.json` dan `drivers/profiles/*.json` dengan checksum SHA-256 terverifikasi.
+- **UX Progres Ramah & Pelaporan Printer (`HardwarePrinterPickerSheet`):**
+  - Kartu status driver dengan `LoadingIndicator` Material 3 saat memeriksa cache/mengunduh profil serta lencana jumlah profil offline di Pengaturan.
+  - Tombol **"Laporkan Printer Belum Terbaca"** beserta dialog diagnostik otomatis untuk menyalin info VID/PID/CMD ke papan klip atau membuka formulir `printer-report.yml` di GitHub.
+- **Layanan Cetak Sistem Android (`MassPrintSystemService` + `res/xml/printservice.xml`):**
+  - Terdaftar dengan izin `BIND_PRINT_SERVICE` untuk mempublikasikan printer aktif (USB, Bluetooth, Wi-Fi, maupun profil Simulasi) beserta dukungan ukuran kertas **F4 (215 × 330 mm)** dan **Thermal 58/80 mm** ke dialog Cetak sistem Android.
+  - Seluruh eksekusi pekerjaan cetak berjalan di *coroutine scope* milik `MassPrintSystemService` sendiri tanpa memanggil *Foreground Service* eksternal sehingga bebas `ForegroundServiceStartNotAllowedException` di Android 14–17.
+- **Pengujian Unit (`DriverAndSystemServiceTest`):** Verifikasi cache offline, unduhan CDN + prioritas `VID:PID → MFG+MDL → CMD`, penolakan checksum SHA-256 palsu, pemetaan atribut `PrintService`, serta validitas checksum seluruh berkas `drivers/profiles/*.json`.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.5.0` (`versionCode = 500`) di `app/build.gradle.kts`, `version.json`, Pengaturan, dialog Pembaruan, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -91,7 +113,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.4.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/bimofakot/mass-print/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/bimofakot/mass-print/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/bimofakot/mass-print/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/bimofakot/mass-print/compare/v0.1.0...v0.2.0

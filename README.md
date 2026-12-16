@@ -34,7 +34,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.4.0`):** Versi `0.4.0` menghadirkan **Mesin Cetak Hardware Universal Pure Kotlin** (USB OTG Class 7 + IEEE-1284, Bluetooth Classic SPP & BLE GATT + Floyd-Steinberg Dithering, dan Wi-Fi IPP `NsdManager`), Studio Alat Cetak Praktis (KTP, Pas Foto, Resi Marketplace, Cek Nozzle), konverter multi-format hemat memori (`< 15 MB` RAM), riwayat cetak persisten, serta **Mode Printer Simulasi** (Epson L350 & Thermal 58mm). Lihat rencana rilis berikutnya di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.5.0`):** Versi `0.5.0` menghadirkan **Driver On-Demand GitHub CDN** (cache offline + verifikasi SHA-256) dan integrasi penuh ke **Menu Cetak Sistem Android (`PrintService`)** untuk mencetak langsung dari WhatsApp, Chrome, maupun Galeri—melengkapi **Mesin Cetak Hardware Universal Pure Kotlin** (USB OTG Class 7, Bluetooth SPP & BLE GATT + Floyd-Steinberg Dithering, Wi-Fi IPP `NsdManager`), Studio Alat Cetak Praktis, serta **Mode Printer Simulasi**. Lihat rencana rilis berikutnya di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -52,6 +52,7 @@ Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokume
 - **Filter Visual Pra-Cetak:** Opsi **Hitam-Putih**, **Putihkan Latar** (membersihkan bayangan kertas kusam/foto dokumen), dan pengaturan **Kontras**.
 - **Konverter Multi-Format & Studio Foto / Web:** Muat berkas PDF (termasuk PDF terkunci), gambar, `.docx`/`.xlsx`, maupun halaman web secara aman lewat pemilih sistem Android tanpa izin penyimpanan berlebih.
 - **Mode Ramah Lansia & Tema Adaptif:** Tersedia opsi tipografi lebih besar, tombol berjarak lega, tema Terang/Gelap/Sistem, dan dukungan Dynamic Color Android 12+.
+- **Driver On-Demand & Menu Cetak Sistem (`PrintService`):** Otomatis memeriksa cache offline `filesDir/drivers/` dan mengunduh profil printer terverifikasi **SHA-256** (`< 200 KB`) dari GitHub CDN saat dibutuhkan, serta muncul langsung di dialog **Cetak** sistem Android (WhatsApp, Chrome, Galeri).
 - **Riwayat Cetak Persisten & Mode Simulasi:** Mencatat riwayat pencetakan secara lokal di perangkat lengkap dengan **Cetak Ulang** dan profil printer simulasi untuk pengujian kapan saja.
 
 ---
@@ -77,14 +78,14 @@ Arsitektur mesin cetak Mass Print dirancang modular untuk menangani beragam jeni
 
 ```mermaid
 flowchart LR
-    A["Sumber Berkas<br/>(PDF, Foto, Office, Web, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
+    A["Sumber Berkas & Menu Cetak Sistem<br/>(WhatsApp, Chrome, PDF, Foto, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
     B --> C["Mesin Raster & Tata Letak<br/>(Margin, DPI, Strip 256px, Dithering)"]
-    C --> D{"Router Protokol &<br/>Deteksi IEEE-1284"}
+    C --> D{"Router Protokol &<br/>Driver CDN (SHA-256)"}
 
     D -->|"Simulasi"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
-    D -->|"Aktif v0.4.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
-    D -->|"Aktif v0.4.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
-    D -->|"Aktif v0.4.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
+    D -->|"Aktif v0.5.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
+    D -->|"Aktif v0.5.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
+    D -->|"Aktif v0.5.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
 ```
 
 ---

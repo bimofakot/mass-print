@@ -1,5 +1,10 @@
 package com.massprint.massbim.ui.printer
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,11 +23,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,14 +63,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.massprint.massbim.core.ui.theme.LocalAccessibilityConfig
 import com.massprint.massbim.core.ui.theme.WarmPaperAmber
 import com.massprint.massbim.core.workspace.PrinterProfile
+import com.massprint.massbim.printer.driver.DriverProfileRepository
+import com.massprint.massbim.printer.driver.DriverSyncState
 import com.massprint.massbim.printer.model.DiscoveredPrinter
-import com.massprint.massbim.printer.model.PrinterTransport
 import com.massprint.massbim.printer.permission.JustInTimePermissionHelper
 import com.massprint.massbim.printer.transport.HardwareDiscoveryState
 import com.massprint.massbim.printer.transport.UsbPrinterTransport
@@ -70,6 +81,7 @@ import com.massprint.massbim.printer.transport.UsbPrinterTransport
 @Composable
 fun HardwarePrinterPickerSheet(
     discoveryState: HardwareDiscoveryState,
+    driverSyncState: DriverSyncState,
     selectedHardwarePrinter: DiscoveredPrinter?,
     simulationEnabled: Boolean,
     selectedSimulationProfile: PrinterProfile,
@@ -91,6 +103,7 @@ fun HardwarePrinterPickerSheet(
     )
 
     var showManualWifiDialog by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
     var permissionNotice by remember { mutableStateOf<String?>(null) }
 
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
@@ -145,6 +158,47 @@ fun HardwarePrinterPickerSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // Driver On-Demand Cache & CDN Verification Progress Card
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (driverSyncState.isBusy) {
+                        LoadingIndicator(modifier = Modifier.size(26.dp))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.CloudDownload,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (driverSyncState.isBusy) {
+                                "Menyiapkan Profil Driver Printer"
+                            } else {
+                                "Driver Offline & CDN (${driverSyncState.cachedCount} tersimpan)"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = driverSyncState.statusMessage.ifBlank {
+                                "Otomatis mencocokkan VID:PID, model, dan memeriksa keaslian SHA-256 saat printer dipilih."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
 
             AnimatedVisibility(visible = !discoveryState.lastMessage.isNullOrBlank() || permissionNotice != null) {
                 Surface(
@@ -402,6 +456,18 @@ fun HardwarePrinterPickerSheet(
                 }
             }
 
+            OutlinedButton(
+                onClick = { showReportDialog = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                    .testTag("report_unknown_printer_button"),
+            ) {
+                Icon(Icons.Filled.BugReport, contentDescription = null)
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("Laporkan Printer Belum Terbaca")
+            }
+
             Button(
                 onClick = onDismiss,
                 modifier = Modifier
@@ -421,6 +487,40 @@ fun HardwarePrinterPickerSheet(
                 onAddManualWifi(host, port, name)
                 onDismiss()
             },
+        )
+    }
+
+    if (showReportDialog) {
+        val diagnosticsText = remember(discoveryState) {
+            DriverProfileRepository.buildDiagnosticsReport(
+                usbPrinters = discoveryState.usbPrinters,
+                bluetoothPrinters = discoveryState.bluetoothPrinters,
+                wifiPrinters = discoveryState.wifiPrinters,
+            )
+        }
+        val firstUsb = discoveryState.usbPrinters.firstOrNull()
+        PrinterReportDiagnosticsDialog(
+            diagnosticsText = diagnosticsText,
+            onCopyDiagnostics = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("MassPrint Diagnostik", diagnosticsText))
+                permissionNotice = "Diagnostik printer disalin ke papan klip."
+                showReportDialog = false
+            },
+            onOpenGitHubReport = {
+                val url = DriverProfileRepository.buildPrinterReportIssueUrl(
+                    printerModelHint = firstUsb?.displayName.orEmpty(),
+                    usbIdsHint = firstUsb?.vidPidLabel.orEmpty(),
+                    diagnosticsNotes = diagnosticsText,
+                )
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }.onFailure {
+                    permissionNotice = "Tidak dapat membuka browser. Gunakan Salin Diagnostik lalu kirim ke bimo@massbim.my.id."
+                }
+                showReportDialog = false
+            },
+            onDismiss = { showReportDialog = false },
         )
     }
 }
@@ -469,6 +569,13 @@ private fun HardwarePrinterItemCard(
                             text = "$vidPid • ${printer.protocolFamily.label}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    printer.driverSourceLabel?.let { sourceLabel ->
+                        Text(
+                            text = "Profil: $sourceLabel (${printer.driverDefaultDpi ?: 360} DPI)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
                         )
                     }
                 }
@@ -559,6 +666,67 @@ private fun ManualWifiIpDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Batal")
+            }
+        },
+    )
+}
+
+@Composable
+private fun PrinterReportDiagnosticsDialog(
+    diagnosticsText: String,
+    onCopyDiagnostics: () -> Unit,
+    onOpenGitHubReport: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val accessibility = LocalAccessibilityConfig.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.BugReport, contentDescription = null) },
+        title = { Text("Laporkan Printer Belum Terbaca") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Kirim data VID/PID dan nama printer Anda agar profil driver dapat ditambahkan ke katalog Mass Print.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = diagnosticsText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = onCopyDiagnostics,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                        .testTag("copy_printer_diagnostics_button"),
+                ) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text("Salin Diagnostik")
+                }
+                Button(
+                    onClick = onOpenGitHubReport,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                        .testTag("open_github_printer_report_button"),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text("Buka Formulir GitHub")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Tutup")
             }
         },
     )

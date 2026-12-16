@@ -16,6 +16,9 @@ object AppServices {
     private var hardwareManagerInstance: com.massprint.massbim.printer.transport.HardwareSessionManager? = null
 
     @Volatile
+    private var driverRepoInstance: com.massprint.massbim.printer.driver.DriverProfileRepository? = null
+
+    @Volatile
     private var initialStartupCleanupRan = false
 
     fun workspace(context: Context): DocumentWorkspace {
@@ -42,10 +45,21 @@ object AppServices {
         }
     }
 
+    fun driverRepository(context: Context): com.massprint.massbim.printer.driver.DriverProfileRepository {
+        return driverRepoInstance ?: synchronized(this) {
+            driverRepoInstance ?: com.massprint.massbim.printer.driver.DriverProfileRepository(
+                context.applicationContext,
+            ).also {
+                driverRepoInstance = it
+            }
+        }
+    }
+
     fun hardwareSessionManager(context: Context): com.massprint.massbim.printer.transport.HardwareSessionManager {
         return hardwareManagerInstance ?: synchronized(this) {
             hardwareManagerInstance ?: com.massprint.massbim.printer.transport.HardwareSessionManager(
                 context.applicationContext,
+                driverRepository(context.applicationContext),
             ).also {
                 hardwareManagerInstance = it
             }

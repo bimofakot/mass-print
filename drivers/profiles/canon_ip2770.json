@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "canon_ip2770",
+  "brand": "Canon",
+  "model": "PIXMA iP2770 / MP287 / G2010",
+  "vendorId": 1193,
+  "productId": 4306,
+  "protocolFamily": "CANON_IVEC",
+  "colorCapable": true,
+  "dpiOptions": [
+    360,
+    600
+  ],
+  "defaultDpi": 360,
+  "marginMm": 4,
+  "marginsMm": {
+    "top": 4,
+    "right": 4,
+    "bottom": 5,
+    "left": 4
+  },
+  "supportedPapers": [
+    "A4",
+    "F4",
+    "A6"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "deflateCompression": true
+  }
+}

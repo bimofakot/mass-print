@@ -24,6 +24,8 @@ import com.massprint.massbim.core.workspace.PrintConfig
 import com.massprint.massbim.core.workspace.PrintDocument
 import com.massprint.massbim.core.workspace.PrintPage
 import com.massprint.massbim.core.workspace.PrintQuality
+import com.massprint.massbim.printer.driver.DriverProfileRepository
+import com.massprint.massbim.printer.driver.DriverSyncState
 import com.massprint.massbim.printer.model.DiscoveredPrinter
 import com.massprint.massbim.printer.model.HardwarePrintOutcome
 import com.massprint.massbim.printer.model.PrinterHardwareStatus
@@ -67,14 +69,19 @@ data class HardwareDiscoveryState(
 /**
  * Coordinates USB OTG Class 7, Bluetooth Dual Stack (SPP + BLE GATT), and Wi-Fi IPP (NsdManager),
  * routing 256 px BandedStripRenderer strips through the 5 pure Kotlin protocols while managing
- * foreground service lifecycle, PARTIAL_WAKE_LOCK, and 3-stage honest status polling.
+ * on-demand driver profiles, foreground service lifecycle, PARTIAL_WAKE_LOCK, and status polling.
  */
-class HardwareSessionManager(context: Context) {
+class HardwareSessionManager(
+    context: Context,
+    val driverRepository: DriverProfileRepository = DriverProfileRepository(context.applicationContext),
+) {
 
     private val appContext = context.applicationContext
     val usbTransport = UsbPrinterTransport(appContext)
     val bluetoothTransport = BluetoothPrinterTransport(appContext)
     val wifiTransport = WifiIppTransport(appContext)
+
+    val driverSyncState: StateFlow<DriverSyncState> = driverRepository.syncState
 
     private val _discoveryState = MutableStateFlow(HardwareDiscoveryState())
     val discoveryState: StateFlow<HardwareDiscoveryState> = _discoveryState.asStateFlow()
@@ -241,6 +248,28 @@ class HardwareSessionManager(context: Context) {
         _selectedHardwarePrinter.value = printer
     }
 
+    suspend fun resolveAndSelectHardwarePrinter(
+        printer: DiscoveredPrinter,
+        forceRefresh: Boolean = false,
+    ): DiscoveredPrinter {
+        _selectedHardwarePrinter.value = printer
+        if (printer.needsPermission || printer.isUnsupportedGdi || printer.isSimulation) {
+            return printer
+        }
+        val outcome = driverRepository.resolveProfileForPrinter(printer, forceRefresh = forceRefresh)
+        val enriched = driverRepository.applyProfileToPrinter(printer, outcome.profile)
+        _selectedHardwarePrinter.value = enriched
+        _discoveryState.update { state ->
+            state.copy(
+                usbPrinters = state.usbPrinters.map { if (it.id == enriched.id) enriched else it },
+                bluetoothPrinters = state.bluetoothPrinters.map { if (it.id == enriched.id) enriched else it },
+                wifiPrinters = state.wifiPrinters.map { if (it.id == enriched.id) enriched else it },
+                lastMessage = outcome.message,
+            )
+        }
+        return enriched
+    }
+
     fun clearStatusMessage() {
         _discoveryState.update { it.copy(lastMessage = null) }
     }
@@ -250,6 +279,7 @@ class HardwareSessionManager(context: Context) {
         document: PrintDocument,
         config: PrintConfig,
         pagesToPrint: List<Int>,
+        manageForegroundService: Boolean = true,
         onStageProgress: (stageTitle: String, detail: String, progress: Float) -> Unit,
     ): HardwarePrintOutcome = withContext(Dispatchers.IO) {
         if (printer.isUnsupportedGdi) {
@@ -263,26 +293,40 @@ class HardwareSessionManager(context: Context) {
         var localWakeLock: PowerManager.WakeLock? = null
         try {
             localWakeLock = acquirePartialWakeLock()
-            MassPrintForegroundService.startOrUpdate(
-                context = appContext,
-                title = "Mencetak ke ${printer.displayName}",
-                detail = "Menyiapkan Halaman...",
-                progressPercent = 10,
-                ongoing = true,
+            val effectivePrinter = if (printer.driverProfileId == null && !printer.isSimulation) {
+                onStageProgress("Menyiapkan Halaman...", "Memeriksa profil driver printer...", 0.05f)
+                val resolved = driverRepository.resolveProfileForPrinter(printer)
+                driverRepository.applyProfileToPrinter(printer, resolved.profile)
+            } else {
+                printer
+            }
+
+            if (manageForegroundService) {
+                MassPrintForegroundService.startOrUpdate(
+                    context = appContext,
+                    title = "Mencetak ke ${effectivePrinter.displayName}",
+                    detail = "Menyiapkan Halaman...",
+                    progressPercent = 10,
+                    ongoing = true,
+                )
+            }
+
+            onStageProgress(
+                "Menyiapkan Halaman...",
+                "Membuka koneksi ${effectivePrinter.transport.label}...",
+                0.08f,
             )
 
-            onStageProgress("Menyiapkan Halaman...", "Membuka koneksi ${printer.transport.label}...", 0.08f)
-
-            val encoder = createEncoderForPrinter(printer, document.title)
+            val encoder = createEncoderForPrinter(effectivePrinter, document.title)
             val totalPages = pagesToPrint.size.coerceAtLeast(1)
             val copies = config.copies.coerceIn(1, 99)
 
             var totalBytesSent = 0L
             var peakStripBytes = 0L
 
-            when (printer.transport) {
+            when (effectivePrinter.transport) {
                 PrinterTransport.USB_OTG -> {
-                    usbTransport.openSession(printer).use { session ->
+                    usbTransport.openSession(effectivePrinter).use { session ->
                         val initialStatus = session.pollPrinterStatus()
                         if (initialStatus.status == PrinterHardwareStatus.PAPER_OUT ||
                             initialStatus.status == PrinterHardwareStatus.COVER_OPEN
@@ -293,15 +337,16 @@ class HardwareSessionManager(context: Context) {
                             )
                         }
 
-                        if (printer.protocolFamily == PrinterProtocolFamily.IPP_DIRECT) {
+                        if (effectivePrinter.protocolFamily == PrinterProtocolFamily.IPP_DIRECT) {
                             val ippBuffer = ByteArrayOutputStream(64 * 1024)
                             peakStripBytes = streamDocumentToEncoder(
                                 encoder = encoder,
-                                printer = printer,
+                                printer = effectivePrinter,
                                 document = document,
                                 config = config,
                                 pagesToPrint = pagesToPrint,
                                 copies = copies,
+                                manageForegroundService = manageForegroundService,
                                 onStageProgress = onStageProgress,
                                 emit = { bytes -> ippBuffer.write(bytes) },
                             )
@@ -314,11 +359,12 @@ class HardwareSessionManager(context: Context) {
                             }
                             peakStripBytes = streamDocumentToEncoder(
                                 encoder = encoder,
-                                printer = printer,
+                                printer = effectivePrinter,
                                 document = document,
                                 config = config,
                                 pagesToPrint = pagesToPrint,
                                 copies = copies,
+                                manageForegroundService = manageForegroundService,
                                 onStageProgress = onStageProgress,
                                 emit = emitChunk,
                             )
@@ -337,17 +383,18 @@ class HardwareSessionManager(context: Context) {
                 }
 
                 PrinterTransport.BLUETOOTH_SPP, PrinterTransport.BLUETOOTH_BLE -> {
-                    bluetoothTransport.openSession(printer).use { session ->
+                    bluetoothTransport.openSession(effectivePrinter).use { session ->
                         val emitPaced: suspend (ByteArray) -> Unit = { bytes ->
                             totalBytesSent += session.writePaced(bytes)
                         }
                         peakStripBytes = streamDocumentToEncoder(
                             encoder = encoder,
-                            printer = printer,
+                            printer = effectivePrinter,
                             document = document,
                             config = config,
                             pagesToPrint = pagesToPrint,
                             copies = copies,
+                            manageForegroundService = manageForegroundService,
                             onStageProgress = onStageProgress,
                             emit = emitPaced,
                         )
@@ -358,21 +405,22 @@ class HardwareSessionManager(context: Context) {
                     val ippPayloadBuffer = ByteArrayOutputStream(64 * 1024)
                     peakStripBytes = streamDocumentToEncoder(
                         encoder = encoder,
-                        printer = printer,
+                        printer = effectivePrinter,
                         document = document,
                         config = config,
                         pagesToPrint = pagesToPrint,
                         copies = copies,
+                        manageForegroundService = manageForegroundService,
                         onStageProgress = onStageProgress,
                         emit = { bytes -> ippPayloadBuffer.write(bytes) },
                     )
                     val payloadBytes = ippPayloadBuffer.toByteArray()
                     onStageProgress(
                         "Mengirim ke Printer...",
-                        "Mengirim ${payloadBytes.size / 1024} KB lewat Wi-Fi IPP (${printer.wifiHost})...",
+                        "Mengirim ${payloadBytes.size / 1024} KB lewat Wi-Fi IPP (${effectivePrinter.wifiHost})...",
                         0.78f,
                     )
-                    val ippReply = wifiTransport.sendIppHttpRequest(printer, payloadBytes)
+                    val ippReply = wifiTransport.sendIppHttpRequest(effectivePrinter, payloadBytes)
                     totalBytesSent = payloadBytes.size.toLong()
                     if (ippReply.status != PrinterHardwareStatus.READY) {
                         return@withContext HardwarePrintOutcome.HardwareFault(
@@ -394,15 +442,15 @@ class HardwareSessionManager(context: Context) {
             val peakText = String.format(Locale.forLanguageTag("id-ID"), "%.1f MB", peakMb)
             onStageProgress(
                 "Selesai Tercetak!",
-                "$totalPages halaman × $copies salinan terkirim ke ${printer.displayName} (Strip $peakText).",
+                "$totalPages halaman × $copies salinan terkirim ke ${effectivePrinter.displayName} (Strip $peakText).",
                 1.0f,
             )
 
             HardwarePrintOutcome.Success(
                 bytesSent = totalBytesSent,
                 peakStripMb = peakMb,
-                protocolUsed = printer.protocolFamily,
-                message = "Terkirim ${totalBytesSent / 1024} KB lewat ${printer.protocolFamily.label} (Puncak strip: $peakText).",
+                protocolUsed = effectivePrinter.protocolFamily,
+                message = "Terkirim ${totalBytesSent / 1024} KB lewat ${effectivePrinter.protocolFamily.label} (Puncak strip: $peakText).",
             )
         } catch (_: CancellationException) {
             HardwarePrintOutcome.Cancelled
@@ -412,7 +460,9 @@ class HardwareSessionManager(context: Context) {
                 message = t.message ?: "Terjadi kesalahan saat mengirim data ke printer.",
             )
         } finally {
-            MassPrintForegroundService.stop(appContext)
+            if (manageForegroundService) {
+                MassPrintForegroundService.stop(appContext)
+            }
             releaseWakeLockSafely(localWakeLock)
         }
     }
@@ -424,6 +474,7 @@ class HardwareSessionManager(context: Context) {
         config: PrintConfig,
         pagesToPrint: List<Int>,
         copies: Int,
+        manageForegroundService: Boolean,
         onStageProgress: (stageTitle: String, detail: String, progress: Float) -> Unit,
         emit: suspend (ByteArray) -> Unit,
     ): Long {
@@ -431,7 +482,7 @@ class HardwareSessionManager(context: Context) {
         val dpi = when {
             printer.isThermal -> 203
             config.quality == PrintQuality.SHARP_PHOTO -> 720
-            else -> 360
+            else -> printer.driverDefaultDpi ?: 360
         }
         val targetWidthPx = when {
             printer.isThermal -> printer.thermalDotsWidth.coerceAtLeast(384)
@@ -452,13 +503,15 @@ class HardwareSessionManager(context: Context) {
                 "Halaman $pageNum/${document.pageCount} → ${printer.protocolFamily.label}",
                 baseProgress,
             )
-            MassPrintForegroundService.startOrUpdate(
-                context = appContext,
-                title = "Mencetak ke ${printer.displayName}",
-                detail = "Halaman $pageNum dari ${document.pageCount}",
-                progressPercent = (baseProgress * 100).roundToInt(),
-                ongoing = true,
-            )
+            if (manageForegroundService) {
+                MassPrintForegroundService.startOrUpdate(
+                    context = appContext,
+                    title = "Mencetak ke ${printer.displayName}",
+                    detail = "Halaman $pageNum dari ${document.pageCount}",
+                    progressPercent = (baseProgress * 100).roundToInt(),
+                    ongoing = true,
+                )
+            }
 
             val stripBytes = encodeSinglePage(
                 page = page,

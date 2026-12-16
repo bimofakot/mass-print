@@ -123,6 +123,9 @@ data class DiscoveredPrinter(
     val needsPermission: Boolean = false,
     val isSimulation: Boolean = false,
     val simulationProfile: PrinterProfile? = null,
+    val driverProfileId: String? = null,
+    val driverDefaultDpi: Int? = null,
+    val driverSourceLabel: String? = null,
 ) {
     val isThermal: Boolean
         get() = protocolFamily == PrinterProtocolFamily.ESCPOS_THERMAL ||

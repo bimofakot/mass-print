@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "epson_l3210_l3250",
+  "brand": "Epson",
+  "model": "L3210 / L3250 EcoTank",
+  "vendorId": 1208,
+  "productId": 4480,
+  "protocolFamily": "EPSON_ESCPR",
+  "colorCapable": true,
+  "dpiOptions": [
+    360,
+    720
+  ],
+  "defaultDpi": 360,
+  "marginMm": 3,
+  "marginsMm": {
+    "top": 3,
+    "right": 3,
+    "bottom": 3,
+    "left": 3
+  },
+  "supportedPapers": [
+    "A4",
+    "F4",
+    "A6"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "rgb24BitStreaming": true
+  }
+}

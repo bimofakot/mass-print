@@ -1,7 +1,7 @@
 {
-  "versionCode": 400,
-  "versionName": "0.4.0",
-  "changelogId": "Rilis v0.4.0: Mesin Cetak Hardware Universal Pure Kotlin — USB OTG Class 7 (IEEE-1284, IPP-over-USB, Epson ESC/P2 & ESC/P-R, Canon IVEC, HP PCL, Brother, SPL), Bluetooth Dual Stack (SPP & BLE GATT + Floyd-Steinberg Dithering ESC/POS & TSPL), dan Wi-Fi IPP NsdManager dengan izin Just-in-Time serta PrintForegroundService.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.4.0.apk",
+  "versionCode": 500,
+  "versionName": "0.5.0",
+  "changelogId": "Rilis v0.5.0: Driver On-Demand GitHub CDN (cache offline filesDir/drivers, pencocokan VID:PID -> MFG+MDL -> CMD, verifikasi SHA-256, UX progres LoadingIndicator + Laporkan Printer) dan Layanan Cetak Sistem Android (MassPrintSystemService) untuk cetak langsung dari WhatsApp, Chrome, dan Galeri.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.5.0.apk",
   "sha256": ""
 }

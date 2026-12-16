@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "ipp_generic",
+  "brand": "Universal IPP",
+  "model": "Mopria / AirPrint / IPP-over-USB",
+  "vendorId": null,
+  "productId": null,
+  "protocolFamily": "IPP_DIRECT",
+  "colorCapable": true,
+  "dpiOptions": [
+    300,
+    600
+  ],
+  "defaultDpi": 300,
+  "marginMm": 3,
+  "marginsMm": {
+    "top": 3,
+    "right": 3,
+    "bottom": 3,
+    "left": 3
+  },
+  "supportedPapers": [
+    "A4",
+    "F4",
+    "A6"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "pwgRaster": true
+  }
+}

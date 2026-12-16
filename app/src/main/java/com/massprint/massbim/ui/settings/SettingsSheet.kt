@@ -48,6 +48,7 @@ import com.massprint.massbim.core.workspace.AppPreferencesState
 fun SettingsModalSheet(
     preferences: AppPreferencesState,
     cacheSizeLabel: String,
+    cachedDriverCount: Int = 0,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleElderlyMode: (Boolean) -> Unit,
@@ -263,7 +264,7 @@ fun SettingsModalSheet(
                     )
                     Column {
                         Text(
-                            text = "Mass Print • v0.4.0",
+                            text = "Mass Print • v0.5.0",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
@@ -271,7 +272,7 @@ fun SettingsModalSheet(
                             text = if (reduceMotion) {
                                 "Animasi Dikurangi (Mengikuti pengaturan aksesibilitas sistem)"
                             } else {
-                                "Mesin Cetak Hardware Universal • USB, Bluetooth & Wi-Fi IPP"
+                                "Driver On-Demand ($cachedDriverCount cache offline) & Layanan Cetak Sistem"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -296,20 +297,19 @@ fun SettingsModalSheet(
 fun UpdatesInfoDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pembaruan Mass Print v0.4.0") },
+        title = { Text("Pembaruan Mass Print v0.5.0") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Mesin Cetak Hardware Universal kini aktif:",
+                    text = "Driver On-Demand GitHub CDN & Menu Cetak Sistem kini aktif:",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "• USB OTG Class 7 (IEEE-1284, klaim eksklusif antarmuka printer, IPP-over-USB, jeda stabilisasi 150 ms Samsung)\n" +
-                        "• 5 Jalur Protokol Pure Kotlin: IPP PWG Raster/PDF, Epson ESC/P2 & ESC/P-R, Canon IVEC, HP PCL, Brother & SPL\n" +
-                        "• Bluetooth Dual Stack (Classic SPP & BLE GATT) dengan Floyd-Steinberg 1-bit Dithering (ESC/POS 58/80mm & TSPL)\n" +
-                        "• Wi-Fi IPP lewat NsdManager System Picker & input IP manual dengan izin Just-in-Time tanpa pop-up startup\n" +
-                        "• Layanan cetak latar depan (connectedDevice), pemantauan status kertas/penutup, serta deteksi ramah printer GDI tertutup",
+                    text = "• Cache driver offline di filesDir/drivers/ dengan sinkronisasi on-demand dari GitHub CDN (< 200 KB) & verifikasi SHA-256\n" +
+                        "• Pencocokan otomatis VID:PID → Merek+Model → CMD serta profil generik bawaan saat offline\n" +
+                        "• Progres ramah LoadingIndicator M3 & tombol Laporkan Printer Belum Terbaca (salin diagnostik / buka GitHub Issue)\n" +
+                        "• Layanan Cetak Sistem Android (PrintService): cetak langsung dari WhatsApp, Chrome, atau Galeri melalui menu Cetak sistem",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

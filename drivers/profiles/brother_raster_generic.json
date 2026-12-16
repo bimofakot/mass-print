@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "brother_raster_generic",
+  "brand": "Brother",
+  "model": "HL / DCP / MFC Raster Series",
+  "vendorId": 1273,
+  "productId": null,
+  "protocolFamily": "BROTHER_RASTER",
+  "colorCapable": true,
+  "dpiOptions": [
+    300,
+    600
+  ],
+  "defaultDpi": 300,
+  "marginMm": 4,
+  "marginsMm": {
+    "top": 4,
+    "right": 4,
+    "bottom": 4,
+    "left": 4
+  },
+  "supportedPapers": [
+    "A4",
+    "F4",
+    "A6"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "packBitsCompression": true
+  }
+}

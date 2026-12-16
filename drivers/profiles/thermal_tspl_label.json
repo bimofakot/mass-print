@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "thermal_tspl_label",
+  "brand": "TSPL",
+  "model": "Label Resi Marketplace (58/80/A6)",
+  "vendorId": null,
+  "productId": null,
+  "protocolFamily": "TSPL_LABEL",
+  "colorCapable": false,
+  "dpiOptions": [
+    203
+  ],
+  "defaultDpi": 203,
+  "marginMm": 2,
+  "marginsMm": {
+    "top": 2,
+    "right": 2,
+    "bottom": 2,
+    "left": 2
+  },
+  "supportedPapers": [
+    "A6",
+    "THERMAL_80",
+    "THERMAL_58"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "floydSteinbergDithering": true
+  }
+}

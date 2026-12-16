@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "hp_pcl_generic",
+  "brand": "HP",
+  "model": "DeskJet / LaserJet PCL Universal",
+  "vendorId": 1008,
+  "productId": null,
+  "protocolFamily": "HP_PCL",
+  "colorCapable": true,
+  "dpiOptions": [
+    300,
+    600
+  ],
+  "defaultDpi": 300,
+  "marginMm": 4,
+  "marginsMm": {
+    "top": 4,
+    "right": 4,
+    "bottom": 4,
+    "left": 4
+  },
+  "supportedPapers": [
+    "A4",
+    "F4",
+    "A6"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "packBitsCompression": true
+  }
+}

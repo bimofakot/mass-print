@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.massprint.massbim.converter.DocumentConverterPipeline
 import com.massprint.massbim.converter.ImportOutcome
 import com.massprint.massbim.core.ui.theme.ThemeMode
+import com.massprint.massbim.printer.driver.DriverSyncState
 import com.massprint.massbim.printer.model.DiscoveredPrinter
 import com.massprint.massbim.printer.transport.HardwareDiscoveryState
 import kotlinx.coroutines.Job
@@ -50,6 +51,7 @@ data class MassPrintUiState(
     val hasUnseenUpdateBadge: Boolean = true,
     val hardwareDiscovery: HardwareDiscoveryState = HardwareDiscoveryState(),
     val selectedHardwarePrinter: DiscoveredPrinter? = null,
+    val driverSyncState: DriverSyncState = DriverSyncState(),
 )
 
 class MassPrintViewModel(application: Application) : AndroidViewModel(application) {
@@ -80,6 +82,12 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         hardwareManager.selectedHardwarePrinter
             .onEach { hwPrinter ->
                 _uiState.update { it.copy(selectedHardwarePrinter = hwPrinter) }
+            }
+            .launchIn(viewModelScope)
+
+        hardwareManager.driverSyncState
+            .onEach { syncState ->
+                _uiState.update { it.copy(driverSyncState = syncState) }
             }
             .launchIn(viewModelScope)
 
@@ -187,14 +195,25 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun addManualWifiPrinter(host: String, port: Int = 631, name: String? = null) {
-        hardwareManager.addManualWifiPrinter(host, port, name)
+        val printer = hardwareManager.addManualWifiPrinter(host, port, name)
         updatePreferences { it.copy(simulationEnabled = false) }
+        viewModelScope.launch {
+            hardwareManager.resolveAndSelectHardwarePrinter(printer)
+        }
     }
 
-    fun selectHardwarePrinter(printer: DiscoveredPrinter) {
+    fun selectHardwarePrinter(printer: DiscoveredPrinter, forceDriverRefresh: Boolean = false) {
         hardwareManager.selectHardwarePrinter(printer)
         if (!printer.isUnsupportedGdi) {
             updatePreferences { it.copy(simulationEnabled = false) }
+            if (!printer.needsPermission) {
+                viewModelScope.launch {
+                    hardwareManager.resolveAndSelectHardwarePrinter(
+                        printer = printer,
+                        forceRefresh = forceDriverRefresh,
+                    )
+                }
+            }
         }
     }
 

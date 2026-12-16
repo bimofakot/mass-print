@@ -624,6 +624,7 @@ private fun MassPrintAppShell(
         SettingsModalSheet(
             preferences = uiState.preferences,
             cacheSizeLabel = uiState.cacheSizeLabel,
+            cachedDriverCount = uiState.driverSyncState.cachedCount,
             onSelectThemeMode = viewModel::setThemeMode,
             onToggleDynamicColor = viewModel::setDynamicColor,
             onToggleElderlyMode = viewModel::setElderlyMode,

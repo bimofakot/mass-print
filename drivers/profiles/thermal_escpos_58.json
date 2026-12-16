@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "thermal_escpos_58",
+  "brand": "Thermal ESC/POS",
+  "model": "Struk Kasir 58mm / 80mm",
+  "vendorId": null,
+  "productId": null,
+  "protocolFamily": "ESCPOS_THERMAL",
+  "colorCapable": false,
+  "dpiOptions": [
+    203
+  ],
+  "defaultDpi": 203,
+  "marginMm": 2,
+  "marginsMm": {
+    "top": 2,
+    "right": 2,
+    "bottom": 2,
+    "left": 2
+  },
+  "supportedPapers": [
+    "THERMAL_58",
+    "THERMAL_80"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "floydSteinbergDithering": true,
+    "bufferPacingMs": 18
+  }
+}
