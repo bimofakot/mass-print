@@ -1,0 +1,175 @@
+package com.massprint.massbim.core.workspace
+
+import androidx.compose.runtime.Immutable
+
+enum class ChangelogCategory(val label: String) {
+    FITUR_BARU("Fitur Baru"),
+    PENINGKATAN("Peningkatan"),
+    PERBAIKAN("Perbaikan"),
+}
+
+@Immutable
+data class ChangelogItem(
+    val category: ChangelogCategory,
+    val title: String,
+    val detail: String,
+)
+
+@Immutable
+data class ChangelogRelease(
+    val versionCode: Int,
+    val versionName: String,
+    val dateLabel: String,
+    val headline: String,
+    val summary: String,
+    val items: List<ChangelogItem>,
+)
+
+/**
+ * In-app changelog catalog synced 1:1 with CHANGELOG.md so users see what changed
+ * on version upgrade without needing network access.
+ */
+object ChangelogCatalog {
+
+    val latestRelease: ChangelogRelease
+        get() = releases.first()
+
+    fun shouldShowVersionGreeting(
+        currentVersionCode: Int = AppVersionInfo.CURRENT_VERSION_CODE,
+        lastSeenVersionCode: Int,
+    ): Boolean {
+        return currentVersionCode > lastSeenVersionCode
+    }
+
+    val releases: List<ChangelogRelease> = listOf(
+        ChangelogRelease(
+            versionCode = 600,
+            versionName = "0.6.0",
+            dateLabel = "16 Desember 2026",
+            headline = "Pengaturan 5 Kelompok, Panduan OEM, Apa yang Baru & Lapor Bug",
+            summary = "Rilis Tahap 6 yang menyempurnakan kendali pengaturan persisten, pintasan kompatibilitas HP berbagai merek, catatan rilis interaktif, dan laporan masalah langsung.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Pengaturan 5 Kelompok & Penyimpanan JSON Atomik",
+                    detail = "Seluruh pengaturan Cetak Bawaan, Printer & Driver Offline, Tampilan/Lansia, Pembaruan, serta Bantuan kini tersimpan aman di filesDir/settings.json.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "OemQuirkManager & Bantuan 3 Langkah Canvas",
+                    detail = "Deteksi otomatis merek HP untuk pintasan OTG (OPPO/Vivo/Realme/OnePlus/iQOO), panduan baterai & install Xiaomi/Redmi/POCO, info jeda USB 150 ms Samsung, serta diagnostik teknis siap salin.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "In-App Changelog (Apa yang Baru)",
+                    detail = "Layar timeline riwayat pembaruan dengan lencana kategori berwarna dan sapaan otomatis 1× setiap kali versi aplikasi meningkat.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Lapor Masalah & Pemulihan Crash Otomatis",
+                    detail = "Kirim laporan ke report.massbim.my.id lengkap dengan chip template, validasi 10 kata + jeda 60 detik, lampiran hingga 3 foto terkompresi (<= 500 KB), fallback email bimo@massbim.my.id, serta penangkap crash terakhir.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
+            versionCode = 500,
+            versionName = "0.5.0",
+            dateLabel = "16 Desember 2026",
+            headline = "Driver On-Demand GitHub CDN & Layanan Cetak Sistem Android",
+            summary = "Cetak langsung dari WhatsApp, Chrome, atau Galeri melalui menu Cetak bawaan Android serta unduh profil driver terverifikasi SHA-256 saat dibutuhkan.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Repositori Driver On-Demand (SHA-256)",
+                    detail = "Memeriksa cache offline lebih dulu lalu mengunduh profil printer (< 200 KB) dari GitHub CDN dengan pencocokan VID:PID → MFG+MDL → CMD dan fallback generik saat offline.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Android System PrintService (MassPrintSystemService)",
+                    detail = "Printer aktif muncul langsung di dialog Cetak sistem Android dengan dukungan kertas F4, A4, A6, dan Thermal 58/80 mm.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "UX Progres Driver & Laporkan Printer",
+                    detail = "Menambahkan indikator LoadingIndicator Material 3 dan dialog cepat salin diagnostik atau lapor printer yang belum terbaca.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
+            versionCode = 400,
+            versionName = "0.4.0",
+            dateLabel = "16 Desember 2026",
+            headline = "Mesin Cetak Hardware Universal (USB, Bluetooth & Wi-Fi)",
+            summary = "Dukungan nyata printer fisik USB OTG Class 7, Bluetooth Dual Stack (SPP & BLE), dan Wi-Fi IPP murni Kotlin tanpa pop-up izin saat startup.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "5 Jalur Protokol Pure Kotlin",
+                    detail = "Mendukung IPP-over-USB/Wi-Fi, Epson ESC/P2 & ESC/P-R, Canon IVEC/BJL, HP PCL / Brother / Samsung SPL, serta ESC/POS & TSPL dengan Floyd-Steinberg 1-bit Dithering.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Klaim Eksklusif USB Class 7 & WakeLock Aman",
+                    detail = "Antarmuka scanner multifungsi tidak diganggu, jeda stabilisasi 150 ms untuk Samsung, serta status cetak 3 tahap jujur dengan tombol Batalkan Cetak.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PERBAIKAN,
+                    title = "Izin Just-in-Time API 24–37",
+                    detail = "Izin USB, Bluetooth, Nearby Wi-Fi, dan Notifikasi hanya diminta tepat saat fitur tersebut digunakan.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
+            versionCode = 300,
+            versionName = "0.3.0",
+            dateLabel = "16 Desember 2026",
+            headline = "Studio Alat Cetak Praktis & Riwayat Persisten",
+            summary = "Hadir dengan Studio KTP bolak-balik, Pas Foto otomatis, Potong Label Resi Marketplace, Cek Nozzle CMYK, serta Cetak Ulang dari riwayat.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "4 Alat Studio Cetak Murni Kotlin",
+                    detail = "Cetak KTP 85,6×53,98 mm, Pas Foto (2×3, 3×4, 4×6 cm), Auto-Trim Resi ke A6/4-in-1 A4, dan Pola Cek Nozzle CMYK.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Riwayat Persisten Atomik & Uji Halaman 1",
+                    detail = "Riwayat tersimpan aman di filesDir/history.json beserta opsi Coba Halaman 1 Dulu dan ketahanan state saat layar diputar.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
+            versionCode = 2,
+            versionName = "0.2.0",
+            dateLabel = "13 Desember 2026",
+            headline = "Ruang Kerja Dokumen, Render Strip < 15 MB & Konverter Multi-Format",
+            summary = "Pembaca PDF terkunci, pemroses foto EXIF + Putihkan Latar, pengonversi Web, serta pengurai .docx/.xlsx murni Kotlin.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Mesin Banded Strip Rendering 256 px",
+                    detail = "Menjaga penggunaan RAM di bawah 15 MB saat merender PDF maupun foto beresolusi tinggi.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Penerima Kiriman File (WhatsApp, Galeri, File Manager)",
+                    detail = "Mendukung ACTION_SEND, ACTION_SEND_MULTIPLE, dan ACTION_VIEW dengan salin stream latar belakang instan.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
+            versionCode = 1,
+            versionName = "0.1.0",
+            dateLabel = "13 Desember 2026",
+            headline = "Fondasi Antarmuka Ink & Paper Studio & Mode Simulasi",
+            summary = "Rilis perdana dengan Pratinjau interaktif A4/F4/A6/Thermal, Smart Guard F4, Manual Duplex, dan Mode Ramah Lansia.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Smart Guard F4 & Pratinjau Kertas Presisi",
+                    detail = "Menjaga rasio F4 (215 × 330 mm) agar tanda tangan surat dinas tidak terpotong serta menyediakan Mode Lansia 1,22×.",
+                ),
+            ),
+        ),
+    )
+}

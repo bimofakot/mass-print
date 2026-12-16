@@ -1,7 +1,7 @@
 {
-  "versionCode": 500,
-  "versionName": "0.5.0",
-  "changelogId": "Rilis v0.5.0: Driver On-Demand GitHub CDN (cache offline filesDir/drivers, pencocokan VID:PID -> MFG+MDL -> CMD, verifikasi SHA-256, UX progres LoadingIndicator + Laporkan Printer) dan Layanan Cetak Sistem Android (MassPrintSystemService) untuk cetak langsung dari WhatsApp, Chrome, dan Galeri.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.5.0.apk",
+  "versionCode": 600,
+  "versionName": "0.6.0",
+  "changelogId": "Rilis v0.6.0: Menu Pengaturan 5 Kelompok persisten (filesDir/settings.json), OemQuirkManager + Bantuan 3 Langkah berilustrasi Canvas, In-App Changelog (Apa yang Baru) gradien Cobalt-Teal, serta Lapor Masalah ke report.massbim.my.id lengkap dengan anti-spam, kompresi hingga 3 foto <= 500 KB, fallback email, dan Crash Recovery.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.6.0.apk",
   "sha256": ""
 }

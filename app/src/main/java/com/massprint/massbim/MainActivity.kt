@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
@@ -62,21 +64,28 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.material3.TextButton
+import com.massprint.massbim.core.crash.CrashRecoveryManager
 import com.massprint.massbim.core.ui.adaptive.LocalAdaptiveLayout
 import com.massprint.massbim.core.ui.adaptive.rememberAdaptiveLayout
 import com.massprint.massbim.core.ui.components.MassPrintTopBar
 import com.massprint.massbim.core.ui.components.MiniBrandMark
 import com.massprint.massbim.core.ui.theme.MassPrintTheme
+import com.massprint.massbim.core.workspace.AppVersionInfo
 import com.massprint.massbim.core.workspace.DocumentSourceType
 import com.massprint.massbim.core.workspace.MassPrintViewModel
 import com.massprint.massbim.core.workspace.PreviewViewModel
 import com.massprint.massbim.studio.StudioViewModel
+import com.massprint.massbim.ui.changelog.ChangelogGreetingDialog
+import com.massprint.massbim.ui.changelog.ChangelogScreen
+import com.massprint.massbim.ui.help.HelpAndDiagnosticsScreen
 import com.massprint.massbim.ui.history.PrintHistoryScreen
 import com.massprint.massbim.ui.home.HomeHubScreen
 import com.massprint.massbim.ui.navigation.AppRoutes
 import com.massprint.massbim.ui.navigation.AppTab
 import com.massprint.massbim.ui.preview.PdfPasswordDialog
 import com.massprint.massbim.ui.preview.PrintPreviewScreen
+import com.massprint.massbim.ui.report.BugReportScreen
 import com.massprint.massbim.ui.settings.SettingsModalSheet
 import com.massprint.massbim.ui.settings.UpdatesInfoDialog
 import com.massprint.massbim.ui.studio.KtpStudioScreen
@@ -96,6 +105,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        CrashRecoveryManager.install(applicationContext)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -202,6 +212,7 @@ private fun MassPrintAppShell(
     val studioState by studioViewModel.uiState.collectAsStateWithLifecycle()
 
     val adaptive = LocalAdaptiveLayout.current
+    val context = LocalContext.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.HOME
@@ -210,6 +221,7 @@ private fun MassPrintAppShell(
 
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showUpdatesDialog by remember { mutableStateOf(false) }
+    var bugReportPrefillCrash by remember { mutableStateOf(false) }
     var handledPreviewToken by remember { mutableLongStateOf(0L) }
 
     val homeScrollState = rememberScrollState()
@@ -223,6 +235,9 @@ private fun MassPrintAppShell(
         AppRoutes.STUDIO_PAS_FOTO -> "Pas Foto Otomatis"
         AppRoutes.STUDIO_RESI -> "Label Resi Marketplace"
         AppRoutes.STUDIO_NOZZLE -> "Cek Nozzle & Tes"
+        AppRoutes.CHANGELOG -> "Apa yang Baru"
+        AppRoutes.HELP_DIAGNOSTICS -> "Bantuan & Diagnostik"
+        AppRoutes.BUG_REPORT -> "Laporkan Masalah"
         else -> "Mass Print"
     }
 
@@ -238,6 +253,12 @@ private fun MassPrintAppShell(
 
     fun navigateToPreview() {
         navController.navigate(AppRoutes.PREVIEW) {
+            launchSingleTop = true
+        }
+    }
+
+    fun navigateToSecondary(route: String) {
+        navController.navigate(route) {
             launchSingleTop = true
         }
     }
@@ -543,6 +564,45 @@ private fun MassPrintAppShell(
                             )
                         },
                         onDismissPrintSheet = previewViewModel::dismissPrintJobSheet,
+                        autoSmartGuardF4 = uiState.preferences.autoSmartGuardF4,
+                        autoKeepScreenOn = uiState.preferences.autoKeepScreenOn,
+                    )
+                }
+
+                composable(AppRoutes.CHANGELOG) {
+                    ChangelogScreen(
+                        currentVersionName = AppVersionInfo.resolveVersionName(context),
+                    )
+                }
+
+                composable(AppRoutes.HELP_DIAGNOSTICS) {
+                    HelpAndDiagnosticsScreen(
+                        discoveryState = uiState.hardwareDiscovery,
+                        cachedDriverCount = uiState.driverSyncState.cachedCount,
+                        cacheSizeLabel = uiState.cacheSizeLabel,
+                        hasCrashReport = uiState.pendingCrashReport != null,
+                        onShowMessage = viewModel::showStatusBanner,
+                        onOpenBugReport = {
+                            bugReportPrefillCrash = uiState.pendingCrashReport != null
+                            navigateToSecondary(AppRoutes.BUG_REPORT)
+                        },
+                    )
+                }
+
+                composable(AppRoutes.BUG_REPORT) {
+                    BugReportScreen(
+                        discoveryState = uiState.hardwareDiscovery,
+                        cachedDriverCount = uiState.driverSyncState.cachedCount,
+                        cacheSizeLabel = uiState.cacheSizeLabel,
+                        pendingCrashReport = uiState.pendingCrashReport,
+                        lastSentAtMillis = uiState.preferences.lastBugReportSentAtMillis,
+                        defaultReplyEmail = uiState.preferences.defaultReplyEmail,
+                        prefillCrashTemplate = bugReportPrefillCrash,
+                        onRecordBugReportSent = { email, sentAt, clearedCrash ->
+                            bugReportPrefillCrash = false
+                            viewModel.recordBugReportSent(email, sentAt, clearedCrash)
+                        },
+                        onShowMessage = viewModel::showStatusBanner,
                     )
                 }
             }
@@ -625,13 +685,37 @@ private fun MassPrintAppShell(
             preferences = uiState.preferences,
             cacheSizeLabel = uiState.cacheSizeLabel,
             cachedDriverCount = uiState.driverSyncState.cachedCount,
+            hasPendingCrashReport = uiState.pendingCrashReport != null,
+            onSelectDefaultPaper = viewModel::setDefaultPaperSize,
+            onSelectDefaultColor = viewModel::setDefaultColorMode,
+            onSelectDefaultQuality = viewModel::setDefaultQuality,
+            onToggleAutoSmartGuardF4 = viewModel::setAutoSmartGuardF4,
+            onToggleAutoKeepScreenOn = viewModel::setAutoKeepScreenOn,
+            onToggleAutoDownloadDriverCdn = viewModel::setAutoDownloadDriverCdn,
+            onTogglePreferSystemWifiPicker = viewModel::setPreferSystemWifiPicker,
             onSelectThemeMode = viewModel::setThemeMode,
             onToggleDynamicColor = viewModel::setDynamicColor,
             onToggleElderlyMode = viewModel::setElderlyMode,
+            onToggleAutoCheckUpdates = viewModel::setAutoCheckUpdatesOnStart,
             onClearCache = {
                 viewModel.clearWorkspaceCacheManual(
                     onCleared = { previewViewModel.fallbackToDemoIfWorkspaceCleared() },
                 )
+            },
+            onOpenChangelog = {
+                viewModel.acknowledgeChangelogGreeting()
+                navigateToSecondary(AppRoutes.CHANGELOG)
+            },
+            onOpenUpdatesInfo = {
+                viewModel.markUpdateChecked()
+                showUpdatesDialog = true
+            },
+            onOpenHelpDiagnostics = {
+                navigateToSecondary(AppRoutes.HELP_DIAGNOSTICS)
+            },
+            onOpenBugReport = {
+                bugReportPrefillCrash = uiState.pendingCrashReport != null
+                navigateToSecondary(AppRoutes.BUG_REPORT)
             },
             onDismiss = { showSettingsSheet = false },
         )
@@ -639,7 +723,61 @@ private fun MassPrintAppShell(
 
     if (showUpdatesDialog) {
         UpdatesInfoDialog(
+            onOpenChangelog = {
+                viewModel.acknowledgeChangelogGreeting()
+                navigateToSecondary(AppRoutes.CHANGELOG)
+            },
             onDismiss = { showUpdatesDialog = false },
+        )
+    }
+
+    if (uiState.showCrashRecoveryDialog && uiState.pendingCrashReport != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissCrashRecoveryDialog(clearCrashFile = false) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.WarningAmber,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = { Text("Mass Print Sebelumnya Tertutup Mendadak") },
+            text = {
+                Text(
+                    text = "Aplikasi menemukan catatan error dari sesi sebelumnya. Anda dapat melaporkannya sekarang agar kendala tersebut segera diperbaiki.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.dismissCrashRecoveryDialog(clearCrashFile = true) },
+                ) {
+                    Text("Abaikan")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.dismissCrashRecoveryDialog(clearCrashFile = false)
+                        bugReportPrefillCrash = true
+                        navigateToSecondary(AppRoutes.BUG_REPORT)
+                    },
+                ) {
+                    Text("Laporkan Crash")
+                }
+            },
+        )
+    } else if (uiState.shouldShowChangelogGreeting &&
+        uiState.preferences.autoCheckUpdatesOnStart &&
+        !showUpdatesDialog &&
+        !showSettingsSheet
+    ) {
+        ChangelogGreetingDialog(
+            onOpenFullChangelog = {
+                viewModel.acknowledgeChangelogGreeting()
+                navigateToSecondary(AppRoutes.CHANGELOG)
+            },
+            onDismiss = viewModel::acknowledgeChangelogGreeting,
         )
     }
 }

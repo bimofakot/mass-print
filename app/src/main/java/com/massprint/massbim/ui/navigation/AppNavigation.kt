@@ -62,12 +62,18 @@ object AppRoutes {
     const val STUDIO_PAS_FOTO = "studio_pas_foto"
     const val STUDIO_RESI = "studio_resi"
     const val STUDIO_NOZZLE = "studio_nozzle"
+    const val CHANGELOG = "changelog"
+    const val HELP_DIAGNOSTICS = "help_diagnostics"
+    const val BUG_REPORT = "bug_report"
 
     fun isSecondaryRoute(route: String): Boolean {
         return route == PREVIEW ||
             route == STUDIO_KTP ||
             route == STUDIO_PAS_FOTO ||
             route == STUDIO_RESI ||
-            route == STUDIO_NOZZLE
+            route == STUDIO_NOZZLE ||
+            route == CHANGELOG ||
+            route == HELP_DIAGNOSTICS ||
+            route == BUG_REPORT
     }
 }

@@ -7,7 +7,29 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- Menu Pengaturan 5 Kelompok, penyesuaian OEM (*OemQuirkManager*), catatan pembaruan interaktif di aplikasi (*In-App Changelog*), serta pelaporan masalah ke `report.massbim.my.id`.
+- Antrean cetak massal (*batch* multi-file), `GitHubAppUpdater` dengan `PackageInstaller.Session`, serta tuning R8 dan audit rilis stabil `v1.0.0`.
+
+---
+
+## [0.6.0] - 2026-12-16
+
+Rilis **Tahap 6** yang menghadirkan **Pengaturan 5 Kelompok Persisten**, **OemQuirkManager** beserta Bantuan 3 Langkah berilustrasi Canvas, **In-App Changelog ("Apa yang Baru")**, serta **Layar Laporkan Masalah** ke `https://report.massbim.my.id` lengkap dengan *Crash Recovery*.
+
+### Ditambahkan
+- **Repositori & Menu Pengaturan 5 Kelompok (`SettingsRepository` + `filesDir/settings.json`):**
+  - Penyimpanan atomik (`.tmp` + `fd.sync()` + pemindahan atomik) dengan reaktivitas `StateFlow` dan migrasi mulus dari pengaturan versi sebelumnya.
+  - Lima kelompok terstruktur: **1. Cetak Bawaan** (kertas, warna, kualitas, Smart Guard F4, jaga layar tetap menyala), **2. Printer & Driver Offline** (otomatis unduh CDN, pemilih Wi-Fi sistem, bersihkan cache `active_job`), **3. Tampilan & Aksesibilitas** (Tema, Dynamic Color, Mode Lansia `1,22×` / `64 dp`), **4. Pembaruan & Catatan Versi**, serta **5. Bantuan, Diagnostik & Laporan**.
+- **`OemQuirkManager` & Bantuan 3 Langkah Canvas (`HelpAndDiagnosticsScreen`):**
+  - Deteksi otomatis perangkat **OPPO / Vivo / Realme / OnePlus / iQOO** dengan pintasan pengaturan OTG 10 menit, **Xiaomi / Redmi / POCO (HyperOS / MIUI)** untuk panduan penghemat baterai & izin pemasangan, serta **Samsung One UI** dengan informasi jeda stabilisasi USB **150 ms**.
+  - Layar panduan 3 langkah berilustrasi vektor Canvas serta panel diagnostik teknis satu-ketuk salin.
+- **In-App Changelog ("Apa yang Baru") (`ChangelogScreen` + `ChangelogCatalog`):**
+  - Tampilan dekoratif gradien **Cobalt → Teal**, kartu timeline versi, lencana kategori berwarna (*Fitur Baru*, *Peningkatan*, *Perbaikan*), sapaan otomatis 1× saat versi aplikasi meningkat, dan isi yang sinkron dengan `CHANGELOG.md`.
+- **Lapor Masalah & Pemulihan Crash (`BugReportRepository` + `BugReportScreen` + `CrashRecoveryManager`):**
+  - Chip template cepat, validasi anti-spam minimal **10 kata** dan jeda **60 detik**, lampiran hingga **3 gambar** via Android Photo Picker (`PickVisualMedia`, tanpa izin galeri luas) yang dikompresi ke JPEG (`<= 500 KB`, maks `1080 px`), opsional email balasan & info perangkat/printer, header `X-MassPrint-Client: massprint-android-v1` + `X-MassPrint-App-Version` + `versionCode` ke `https://report.massbim.my.id`, fallback `ACTION_SEND`/`ACTION_SEND_MULTIPLE` ke `bimo@massbim.my.id`, serta penangkapan error ke `cacheDir/last_crash.txt`.
+- **Pengujian Unit (`SettingsOemReportTest`):** Verifikasi atomik `settings.json`, migrasi preferensi lama, deteksi OEM quirk, validasi anti-spam 10 kata & cooldown 60 detik, kompresi foto `<= 500 KB`, header upload HTTPS, serta pemulihan `last_crash.txt`.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.6.0` (`versionCode = 600`) di `app/build.gradle.kts`, `AppVersionInfo`, `version.json`, Pengaturan, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -113,7 +135,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.5.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/bimofakot/mass-print/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/bimofakot/mass-print/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/bimofakot/mass-print/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/bimofakot/mass-print/compare/v0.2.0...v0.3.0

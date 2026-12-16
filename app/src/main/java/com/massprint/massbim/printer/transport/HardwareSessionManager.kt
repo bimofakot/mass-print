@@ -251,12 +251,17 @@ class HardwareSessionManager(
     suspend fun resolveAndSelectHardwarePrinter(
         printer: DiscoveredPrinter,
         forceRefresh: Boolean = false,
+        allowNetwork: Boolean = true,
     ): DiscoveredPrinter {
         _selectedHardwarePrinter.value = printer
         if (printer.needsPermission || printer.isUnsupportedGdi || printer.isSimulation) {
             return printer
         }
-        val outcome = driverRepository.resolveProfileForPrinter(printer, forceRefresh = forceRefresh)
+        val outcome = driverRepository.resolveProfileForPrinter(
+            printer = printer,
+            forceRefresh = forceRefresh,
+            allowNetwork = allowNetwork,
+        )
         val enriched = driverRepository.applyProfileToPrinter(printer, outcome.profile)
         _selectedHardwarePrinter.value = enriched
         _discoveryState.update { state ->

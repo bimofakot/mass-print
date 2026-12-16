@@ -94,6 +94,8 @@ fun PrintPreviewScreen(
     onContinueDuplexEven: () -> Unit,
     onCancelPrint: () -> Unit,
     onDismissPrintSheet: () -> Unit,
+    autoSmartGuardF4: Boolean = true,
+    autoKeepScreenOn: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -127,9 +129,9 @@ fun PrintPreviewScreen(
     val activeSupportedPapers = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.supportedPapers
         ?: selectedPrinter.supportedPapers
 
-    val showSmartGuard by remember(previewState.activeDocument, previewState.printConfig.paperSize) {
+    val showSmartGuard by remember(autoSmartGuardF4, previewState.activeDocument, previewState.printConfig.paperSize) {
         computedStateOf {
-            previewState.printConfig.isSmartGuardF4Active(previewState.activeDocument)
+            autoSmartGuardF4 && previewState.printConfig.isSmartGuardF4Active(previewState.activeDocument)
         }
     }
 
@@ -347,6 +349,7 @@ fun PrintPreviewScreen(
     if (previewState.printJob.isActive) {
         PrintProgressSheet(
             session = previewState.printJob,
+            autoKeepScreenOn = autoKeepScreenOn,
             onContinueDuplexEven = onContinueDuplexEven,
             onCancelPrint = onCancelPrint,
             onDismiss = onDismissPrintSheet,

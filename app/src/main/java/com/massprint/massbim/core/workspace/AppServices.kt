@@ -10,6 +10,9 @@ object AppServices {
     private var historyRepoInstance: HistoryRepository? = null
 
     @Volatile
+    private var settingsRepoInstance: SettingsRepository? = null
+
+    @Volatile
     private var prefsRepoInstance: LocalWorkspaceRepository? = null
 
     @Volatile
@@ -17,6 +20,9 @@ object AppServices {
 
     @Volatile
     private var driverRepoInstance: com.massprint.massbim.printer.driver.DriverProfileRepository? = null
+
+    @Volatile
+    private var bugReportRepoInstance: com.massprint.massbim.report.BugReportRepository? = null
 
     @Volatile
     private var initialStartupCleanupRan = false
@@ -37,9 +43,17 @@ object AppServices {
         }
     }
 
+    fun settingsRepository(context: Context): SettingsRepository {
+        return settingsRepoInstance ?: synchronized(this) {
+            settingsRepoInstance ?: SettingsRepository(context.applicationContext).also {
+                settingsRepoInstance = it
+            }
+        }
+    }
+
     fun preferencesRepository(context: Context): LocalWorkspaceRepository {
         return prefsRepoInstance ?: synchronized(this) {
-            prefsRepoInstance ?: LocalWorkspaceRepository(context.applicationContext).also {
+            prefsRepoInstance ?: LocalWorkspaceRepository(settingsRepository(context.applicationContext)).also {
                 prefsRepoInstance = it
             }
         }
@@ -51,6 +65,16 @@ object AppServices {
                 context.applicationContext,
             ).also {
                 driverRepoInstance = it
+            }
+        }
+    }
+
+    fun bugReportRepository(context: Context): com.massprint.massbim.report.BugReportRepository {
+        return bugReportRepoInstance ?: synchronized(this) {
+            bugReportRepoInstance ?: com.massprint.massbim.report.BugReportRepository(
+                context.applicationContext,
+            ).also {
+                bugReportRepoInstance = it
             }
         }
     }

@@ -76,12 +76,19 @@ class PreviewViewModel(
         val restoredConfig = savedStateHandle.get<String>(KEY_PRINT_CONFIG_JSON)
             ?.let(::deserializePrintConfig)
             ?: PrintConfig(
-                paperSize = prefs.selectedPrinter.defaultPaper,
+                paperSize = if (prefs.selectedPrinter == PrinterProfile.THERMAL_58_SIM) {
+                    PrinterProfile.THERMAL_58_SIM.defaultPaper
+                } else if (prefs.defaultPaperSize in prefs.selectedPrinter.supportedPapers) {
+                    prefs.defaultPaperSize
+                } else {
+                    prefs.selectedPrinter.defaultPaper
+                },
                 colorMode = if (prefs.selectedPrinter == PrinterProfile.THERMAL_58_SIM) {
                     PrintColorMode.MONOCHROME
                 } else {
-                    PrintColorMode.COLOR
+                    prefs.defaultColorMode
                 },
+                quality = prefs.defaultQuality,
             )
 
         val restoredPage = (savedStateHandle.get<Int>(KEY_PAGE_INDEX) ?: 0).coerceAtLeast(0)
@@ -636,18 +643,20 @@ class PreviewViewModel(
     }
 
     private fun defaultConfigFor(document: PrintDocument, printer: PrinterProfile): PrintConfig {
+        val prefs = prefsRepository.loadPreferences()
         val defaultPaper = when {
             printer == PrinterProfile.THERMAL_58_SIM -> PaperSize.THERMAL_58
             document.isDemo && document.nativePaperSize == PaperSize.THERMAL_58 -> PaperSize.THERMAL_58
             document.nativePaperSize == PaperSize.A6 -> PaperSize.A6
             !document.isDemo && document.isF4Aspect -> PaperSize.A4 // Trigger Smart Guard F4 for real files
             document.sourceType == DocumentSourceType.PHOTO && document.nativePaperSize == PaperSize.A6 -> PaperSize.A6
+            prefs.defaultPaperSize in printer.supportedPapers -> prefs.defaultPaperSize
             else -> PaperSize.A4
         }
         val defaultQuality = if (document.sourceType == DocumentSourceType.PHOTO) {
             PrintQuality.SHARP_PHOTO
         } else {
-            PrintQuality.STANDARD
+            prefs.defaultQuality
         }
         return PrintConfig(
             paperSize = defaultPaper,
@@ -655,7 +664,7 @@ class PreviewViewModel(
             colorMode = if (printer == PrinterProfile.THERMAL_58_SIM) {
                 PrintColorMode.MONOCHROME
             } else {
-                PrintColorMode.COLOR
+                prefs.defaultColorMode
             },
         )
     }

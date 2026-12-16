@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.massprint.massbim.converter.DocumentConverterPipeline
 import com.massprint.massbim.converter.ImportOutcome
+import com.massprint.massbim.core.crash.CrashRecoveryManager
+import com.massprint.massbim.core.crash.CrashRecoveryReport
 import com.massprint.massbim.core.ui.theme.ThemeMode
 import com.massprint.massbim.printer.driver.DriverSyncState
 import com.massprint.massbim.printer.model.DiscoveredPrinter
@@ -38,7 +40,7 @@ data class PendingPreviewDispatch(
 )
 
 data class MassPrintUiState(
-    val preferences: AppPreferencesState = AppPreferencesState(),
+    val preferences: AppSettingsState = AppSettingsState(),
     val lastResumeDocument: PrintDocument? = null,
     val history: List<PrintHistoryEntry> = emptyList(),
     val isConvertingDocument: Boolean = false,
@@ -52,10 +54,13 @@ data class MassPrintUiState(
     val hardwareDiscovery: HardwareDiscoveryState = HardwareDiscoveryState(),
     val selectedHardwarePrinter: DiscoveredPrinter? = null,
     val driverSyncState: DriverSyncState = DriverSyncState(),
+    val pendingCrashReport: CrashRecoveryReport? = null,
+    val showCrashRecoveryDialog: Boolean = false,
+    val shouldShowChangelogGreeting: Boolean = false,
 )
 
 class MassPrintViewModel(application: Application) : AndroidViewModel(application) {
-    private val prefsRepository = AppServices.preferencesRepository(application)
+    private val settingsRepository = AppServices.settingsRepository(application)
     private val historyRepository = AppServices.historyRepository(application)
     private val workspace = AppServices.workspace(application)
     private val hardwareManager = AppServices.hardwareSessionManager(application)
@@ -66,6 +71,20 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     private var activeImportJob: Job? = null
 
     init {
+        settingsRepository.settingsFlow
+            .onEach { settings ->
+                _uiState.update { state ->
+                    state.copy(
+                        preferences = settings,
+                        hasUnseenUpdateBadge = ChangelogCatalog.shouldShowVersionGreeting(
+                            currentVersionCode = AppVersionInfo.resolveVersionCode(getApplication()),
+                            lastSeenVersionCode = settings.lastSeenChangelogVersionCode,
+                        ),
+                    )
+                }
+            }
+            .launchIn(viewModelScope)
+
         historyRepository.historyFlow
             .onEach { entries ->
                 _uiState.update { it.copy(history = entries) }
@@ -102,13 +121,24 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun loadInitialState(): MassPrintUiState {
-        val prefs = prefsRepository.loadPreferences()
+        val appCtx = getApplication<Application>()
+        val prefs = settingsRepository.loadSettings()
         val history = historyRepository.historyFlow.value
         val lastDoc = DemoDocuments.findById(prefs.lastOpenedDemoId)
+        val currentVersionCode = AppVersionInfo.resolveVersionCode(appCtx)
+        val pendingCrash = CrashRecoveryManager.readPendingCrashReport(appCtx.cacheDir)
+        val showGreeting = ChangelogCatalog.shouldShowVersionGreeting(
+            currentVersionCode = currentVersionCode,
+            lastSeenVersionCode = prefs.lastSeenChangelogVersionCode,
+        )
         return MassPrintUiState(
             preferences = prefs,
             lastResumeDocument = lastDoc,
             history = history,
+            hasUnseenUpdateBadge = showGreeting,
+            pendingCrashReport = pendingCrash,
+            showCrashRecoveryDialog = pendingCrash != null,
+            shouldShowChangelogGreeting = showGreeting,
         )
     }
 
@@ -158,6 +188,70 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         updatePreferences { it.copy(elderlyMode = enabled) }
     }
 
+    fun setDefaultPaperSize(paperSize: PaperSize) {
+        updatePreferences { it.copy(defaultPaperSize = paperSize) }
+    }
+
+    fun setDefaultColorMode(colorMode: PrintColorMode) {
+        updatePreferences { it.copy(defaultColorMode = colorMode) }
+    }
+
+    fun setDefaultQuality(quality: PrintQuality) {
+        updatePreferences { it.copy(defaultQuality = quality) }
+    }
+
+    fun setAutoSmartGuardF4(enabled: Boolean) {
+        updatePreferences { it.copy(autoSmartGuardF4 = enabled) }
+    }
+
+    fun setAutoKeepScreenOn(enabled: Boolean) {
+        updatePreferences { it.copy(autoKeepScreenOn = enabled) }
+    }
+
+    fun setAutoDownloadDriverCdn(enabled: Boolean) {
+        updatePreferences { it.copy(autoDownloadDriverCdn = enabled) }
+    }
+
+    fun setPreferSystemWifiPicker(enabled: Boolean) {
+        updatePreferences { it.copy(preferSystemWifiPicker = enabled) }
+    }
+
+    fun setAutoCheckUpdatesOnStart(enabled: Boolean) {
+        updatePreferences { it.copy(autoCheckUpdatesOnStart = enabled) }
+    }
+
+    fun acknowledgeChangelogGreeting() {
+        val currentVersionCode = AppVersionInfo.resolveVersionCode(getApplication())
+        updatePreferences { it.copy(lastSeenChangelogVersionCode = currentVersionCode) }
+        _uiState.update { it.copy(shouldShowChangelogGreeting = false, hasUnseenUpdateBadge = false) }
+    }
+
+    fun dismissCrashRecoveryDialog(clearCrashFile: Boolean) {
+        if (clearCrashFile) {
+            CrashRecoveryManager.clearPendingCrashReport(getApplication<Application>().cacheDir)
+            _uiState.update { it.copy(pendingCrashReport = null, showCrashRecoveryDialog = false) }
+        } else {
+            _uiState.update { it.copy(showCrashRecoveryDialog = false) }
+        }
+    }
+
+    fun recordBugReportSent(
+        replyEmail: String,
+        sentAtMillis: Long,
+        clearCrashFile: Boolean,
+    ) {
+        updatePreferences {
+            it.copy(
+                lastBugReportSentAtMillis = sentAtMillis,
+                defaultReplyEmail = replyEmail.trim(),
+            )
+        }
+        if (clearCrashFile) {
+            CrashRecoveryManager.clearPendingCrashReport(getApplication<Application>().cacheDir)
+            _uiState.update { it.copy(pendingCrashReport = null, showCrashRecoveryDialog = false) }
+        }
+    }
+
     fun toggleSimulationMode(enabled: Boolean) {
         if (enabled) {
             hardwareManager.selectHardwarePrinter(null)
@@ -188,7 +282,7 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun scanWifiPrinters(preferSystemPicker: Boolean = true) {
+    fun scanWifiPrinters(preferSystemPicker: Boolean = _uiState.value.preferences.preferSystemWifiPicker) {
         viewModelScope.launch {
             hardwareManager.scanWifiPrinters(preferSystemPicker = preferSystemPicker)
         }
@@ -197,8 +291,9 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     fun addManualWifiPrinter(host: String, port: Int = 631, name: String? = null) {
         val printer = hardwareManager.addManualWifiPrinter(host, port, name)
         updatePreferences { it.copy(simulationEnabled = false) }
+        val allowCdn = _uiState.value.preferences.autoDownloadDriverCdn
         viewModelScope.launch {
-            hardwareManager.resolveAndSelectHardwarePrinter(printer)
+            hardwareManager.resolveAndSelectHardwarePrinter(printer, allowNetwork = allowCdn)
         }
     }
 
@@ -207,10 +302,12 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         if (!printer.isUnsupportedGdi) {
             updatePreferences { it.copy(simulationEnabled = false) }
             if (!printer.needsPermission) {
+                val allowCdn = _uiState.value.preferences.autoDownloadDriverCdn
                 viewModelScope.launch {
                     hardwareManager.resolveAndSelectHardwarePrinter(
                         printer = printer,
                         forceRefresh = forceDriverRefresh,
+                        allowNetwork = allowCdn,
                     )
                 }
             }
@@ -437,10 +534,9 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private fun updatePreferences(transform: (AppPreferencesState) -> AppPreferencesState) {
+    private fun updatePreferences(transform: (AppSettingsState) -> AppSettingsState) {
+        val updated = settingsRepository.updateSettings(transform)
         _uiState.update { state ->
-            val updated = transform(state.preferences)
-            prefsRepository.savePreferences(updated)
             state.copy(preferences = updated)
         }
     }

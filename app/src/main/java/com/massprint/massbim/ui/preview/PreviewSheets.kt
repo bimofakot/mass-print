@@ -345,6 +345,7 @@ fun AdvancedPrintSettingsSheet(
 @Composable
 fun PrintProgressSheet(
     session: PrintJobSession,
+    autoKeepScreenOn: Boolean = true,
     onContinueDuplexEven: () -> Unit,
     onCancelPrint: () -> Unit,
     onDismiss: () -> Unit,
@@ -357,10 +358,12 @@ fun PrintProgressSheet(
 
     // Keep screen awake during interactive manual duplex paper flip guidance
     val view = LocalView.current
-    DisposableEffect(view, session.stage) {
-        val keepAwake = session.stage == PrintStage.WAITING_PAPER_FLIP ||
-            session.stage == PrintStage.PREPARING ||
-            session.stage == PrintStage.SENDING
+    DisposableEffect(view, session.stage, autoKeepScreenOn) {
+        val keepAwake = autoKeepScreenOn && (
+            session.stage == PrintStage.WAITING_PAPER_FLIP ||
+                session.stage == PrintStage.PREPARING ||
+                session.stage == PrintStage.SENDING
+            )
         view.keepScreenOn = keepAwake
         onDispose {
             view.keepScreenOn = false

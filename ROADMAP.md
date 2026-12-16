@@ -64,7 +64,7 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
   - UX progres ramah (`LoadingIndicator` M3 `1.5.0`) + tombol *"Laporkan Printer Belum Terbaca"* (salin diagnostik atau buka `printer-report.yml`).
   - `MassPrintSystemService` (`android.printservice.PrintService` + `BIND_PRINT_SERVICE` + `res/xml/printservice.xml`) mempublikasikan printer aktif ke menu *Print* sistem (WhatsApp, Chrome, Galeri); eksekusi cetak berjalan di *coroutine scope* milik `MassPrintSystemService` sendiri agar bebas `ForegroundServiceStartNotAllowedException` di Android 14–17.
 
-- [ ] **v0.6.0 (`versionCode: 600`) — Pengaturan 5 Kelompok, OEM Quirks, In-App Changelog & Lapor Bug (`report.massbim.my.id`)**
+- [x] **v0.6.0 (`versionCode: 600`) — Pengaturan 5 Kelompok, OEM Quirks, In-App Changelog & Lapor Bug (`report.massbim.my.id`)**
   - `SettingsRepository` (`filesDir/settings.json` + `StateFlow`) & Menu Pengaturan 5 Kelompok (Cetak Bawaan, Printer & Driver Offline, Tampilan/Tema/Dynamic Color/Mode Lansia, Pembaruan & Catatan Versi, Bantuan/Diagnostik/Laporkan Masalah).
   - `OemQuirkManager` (pintasan OTG Oppo/Vivo/Realme/OnePlus/iQOO, panduan baterai & install Xiaomi/Redmi/POCO, info jeda 150 ms Samsung) + Layar Bantuan 3 Langkah berilustrasi Canvas & Diagnostik Teknis.
   - **In-App Changelog ("Apa yang Baru"):** Layar dekoratif gradien Cobalt→Teal dengan kartu timeline, lencana kategori berwarna (*Fitur Baru*, *Peningkatan*, *Perbaikan*), otomatis menyapa 1× saat naik versi, dan sinkron dengan `CHANGELOG.md`.

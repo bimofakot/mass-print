@@ -43,7 +43,7 @@ object GitHubCdnDriverFetcher : DriverHttpFetcher {
             readTimeout = READ_TIMEOUT_MS
             useCaches = false
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MassPrint-Android/0.5.0")
+            setRequestProperty("User-Agent", "MassPrint-Android/${com.massprint.massbim.core.workspace.AppVersionInfo.CURRENT_VERSION_NAME}")
         }
         return try {
             val code = conn.responseCode
@@ -127,6 +127,7 @@ class DriverProfileRepository(
     suspend fun resolveProfileForPrinter(
         printer: DiscoveredPrinter,
         forceRefresh: Boolean = false,
+        allowNetwork: Boolean = true,
     ): DriverResolveOutcome = withContext(Dispatchers.IO) {
         if (printer.isSimulation || printer.isUnsupportedGdi) {
             val generic = builtInGenericProfile(printer.protocolFamily)
@@ -159,6 +160,20 @@ class DriverProfileRepository(
                 )
                 return@withContext cachedMatch
             }
+        }
+
+        if (!allowNetwork) {
+            val fallback = builtInGenericProfile(printer.protocolFamily)
+            _syncState.value = DriverSyncState(
+                phase = DriverSyncPhase.OFFLINE_FALLBACK,
+                statusMessage = "Unduh CDN dinonaktifkan • Memakai profil generik ${fallback.brand}.",
+                activeProfile = fallback,
+                cachedCount = countCachedProfiles(),
+            )
+            return@withContext DriverResolveOutcome.BuiltInGenericFallback(
+                profile = fallback,
+                message = "Unduh driver otomatis nonaktif; memakai profil generik (${printer.protocolFamily.label}).",
+            )
         }
 
         // Step 2: Fetch drivers/drivers-index.json from GitHub CDN
@@ -681,7 +696,7 @@ class DriverProfileRepository(
             usbPrinters: List<DiscoveredPrinter>,
             bluetoothPrinters: List<DiscoveredPrinter>,
             wifiPrinters: List<DiscoveredPrinter>,
-            appVersion: String = "0.5.0",
+            appVersion: String = com.massprint.massbim.core.workspace.AppVersionInfo.CURRENT_VERSION_NAME,
         ): String {
             return buildString {
                 appendLine("=== Diagnostik Printer Mass Print v$appVersion ===")

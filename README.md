@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/banner.svg" alt="Mass Print — Cetak Banyak Dokumen dari HP, Tanpa Ribet dan Tanpa Kabel Khusus" width="100%" />
+  <img src=".github/assets/banner.svg" alt="Mass Print — Cetak Banyak Dokumen dari HP, Tanpa Ribet dan Tanpa Kabel Khusus" width="100%" />
 
   <br />
   <br />
@@ -34,7 +34,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.5.0`):** Versi `0.5.0` menghadirkan **Driver On-Demand GitHub CDN** (cache offline + verifikasi SHA-256) dan integrasi penuh ke **Menu Cetak Sistem Android (`PrintService`)** untuk mencetak langsung dari WhatsApp, Chrome, maupun Galeri—melengkapi **Mesin Cetak Hardware Universal Pure Kotlin** (USB OTG Class 7, Bluetooth SPP & BLE GATT + Floyd-Steinberg Dithering, Wi-Fi IPP `NsdManager`), Studio Alat Cetak Praktis, serta **Mode Printer Simulasi**. Lihat rencana rilis berikutnya di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.6.0`):** Versi `0.6.0` menghadirkan **Pengaturan 5 Kelompok Persisten** (`filesDir/settings.json`), **OemQuirkManager** (pintasan OTG OPPO/Vivo/Realme, panduan baterai HyperOS/MIUI Xiaomi, jeda USB 150 ms Samsung) beserta **Bantuan 3 Langkah Canvas**, **In-App Changelog ("Apa yang Baru")**, dan **Layar Lapor Masalah** (`report.massbim.my.id`) lengkap dengan **Crash Recovery**—melengkapi **Driver On-Demand GitHub CDN**, **Menu Cetak Sistem Android (`PrintService`)**, serta **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -53,6 +53,7 @@ Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokume
 - **Konverter Multi-Format & Studio Foto / Web:** Muat berkas PDF (termasuk PDF terkunci), gambar, `.docx`/`.xlsx`, maupun halaman web secara aman lewat pemilih sistem Android tanpa izin penyimpanan berlebih.
 - **Mode Ramah Lansia & Tema Adaptif:** Tersedia opsi tipografi lebih besar, tombol berjarak lega, tema Terang/Gelap/Sistem, dan dukungan Dynamic Color Android 12+.
 - **Driver On-Demand & Menu Cetak Sistem (`PrintService`):** Otomatis memeriksa cache offline `filesDir/drivers/` dan mengunduh profil printer terverifikasi **SHA-256** (`< 200 KB`) dari GitHub CDN saat dibutuhkan, serta muncul langsung di dialog **Cetak** sistem Android (WhatsApp, Chrome, Galeri).
+- **Pengaturan 5 Kelompok, Panduan OEM & Apa yang Baru:** Kendali cetak bawaan persisten (`filesDir/settings.json`), pintasan OTG/Baterai per merek HP (`OemQuirkManager`), bantuan 3 langkah berilustrasi Canvas, timeline *In-App Changelog*, serta pelaporan kendala aman ke `report.massbim.my.id` lengkap dengan pemulihan crash.
 - **Riwayat Cetak Persisten & Mode Simulasi:** Mencatat riwayat pencetakan secara lokal di perangkat lengkap dengan **Cetak Ulang** dan profil printer simulasi untuk pengujian kapan saja.
 
 ---
@@ -83,9 +84,9 @@ flowchart LR
     C --> D{"Router Protokol &<br/>Driver CDN (SHA-256)"}
 
     D -->|"Simulasi"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
-    D -->|"Aktif v0.5.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
-    D -->|"Aktif v0.5.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
-    D -->|"Aktif v0.5.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
+    D -->|"Aktif v0.6.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
+    D -->|"Aktif v0.6.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
+    D -->|"Aktif v0.6.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
 ```
 
 ---
