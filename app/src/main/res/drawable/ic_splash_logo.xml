@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded Cobalt badge for Splash Screen center icon -->
+    <path
+        android:fillColor="#FF2563EB"
+        android:pathData="M30,16 L78,16 C85.7,16 92,22.3 92,30 L92,78 C92,85.7 85.7,92 78,92 L30,92 C22.3,92 16,85.7 16,78 L16,30 C16,22.3 22.3,16 30,16 Z" />
+    <path
+        android:fillColor="#FFDCE8FF"
+        android:pathData="M38,29 L70,29 L70,43 L38,43 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,42 L76,42 C79.3,42 82,44.7 82,48 L82,63 C82,66.3 79.3,69 76,69 L32,69 C28.7,69 26,66.3 26,63 L26,48 C26,44.7 28.7,42 32,42 Z" />
+    <path
+        android:fillColor="#FF14B8A6"
+        android:pathData="M67,48 A2.5,2.5 0 1,1 72,48 A2.5,2.5 0 1,1 67,48 Z" />
+    <path
+        android:fillColor="#FF1E3A8A"
+        android:pathData="M34,58 L74,58 L74,64 L34,64 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,60 L70,60 L70,79 C70,80.1 69.1,81 68,81 L40,81 C38.9,81 38,80.1 38,79 Z" />
+    <path
+        android:fillColor="#FF14B8A6"
+        android:pathData="M43,66 L65,66 L65,69 L43,69 Z" />
+    <path
+        android:fillColor="#FF2563EB"
+        android:pathData="M43,72 L59,72 L59,75 L43,75 Z" />
+</vector>

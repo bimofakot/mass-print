@@ -1,0 +1,61 @@
+package com.massprint.massbim.ui.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.ui.graphics.vector.ImageVector
+
+enum class AppTab(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val enabledInCurrentPhase: Boolean,
+) {
+    HOME(
+        route = "home",
+        label = "Beranda",
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
+        enabledInCurrentPhase = true,
+    ),
+    TOOLS(
+        route = "tools",
+        label = "Alat Cetak",
+        selectedIcon = Icons.Filled.Build,
+        unselectedIcon = Icons.Outlined.Build,
+        enabledInCurrentPhase = true,
+    ),
+    HISTORY(
+        route = "history",
+        label = "Riwayat",
+        selectedIcon = Icons.Filled.History,
+        unselectedIcon = Icons.Outlined.History,
+        enabledInCurrentPhase = true,
+    ),
+    // Reserved slot for Phase 2 scanner tab
+    SCAN(
+        route = "scan",
+        label = "Scan",
+        selectedIcon = Icons.Filled.DocumentScanner,
+        unselectedIcon = Icons.Outlined.DocumentScanner,
+        enabledInCurrentPhase = false,
+    );
+
+    companion object {
+        val activeTabs: List<AppTab> = entries.filter { it.enabledInCurrentPhase }
+    }
+}
+
+object AppRoutes {
+    const val HOME = "home"
+    const val TOOLS = "tools"
+    const val HISTORY = "history"
+    const val PREVIEW = "preview"
+}

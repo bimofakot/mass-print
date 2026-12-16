@@ -1,0 +1,64 @@
+name: "Laporan Bug"
+description: "Laporkan kendala, error, atau perilaku aplikasi yang tidak semestinya."
+title: "[Bug]: "
+labels:
+  - "bug"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mohon maaf atas ketidaknyamanan yang terjadi. Isi rincian berikut agar tim **Massbim Dev** dapat menelusuri dan memperbaiki masalahnya dengan cepat.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Deskripsi Masalah"
+      description: "Jelaskan secara singkat apa yang terjadi."
+      placeholder: "Contoh: Tombol pratinjau tidak merespons saat memilih berkas PDF berukuran besar..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Langkah untuk Mereproduksi"
+      description: "Tuliskan urutan langkah dari awal hingga kendala muncul."
+      value: |
+        1. Buka menu '...'
+        2. Pilih dokumen / pengaturan '...'
+        3. Ketuk tombol '...'
+        4. Masalah muncul
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Hasil yang Diharapkan"
+      placeholder: "Contoh: Pratinjau halaman tampil normal dan tombol Cetak aktif."
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: "Versi Mass Print"
+      placeholder: "Contoh: v0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: device_os
+    attributes:
+      label: "Perangkat & Versi Android"
+      placeholder: "Contoh: Samsung Galaxy A54, Android 15"
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots_logs
+    attributes:
+      label: "Tangkapan Layar atau Log Tambahan (Opsional)"
+      description: "Tempelkan screenshot atau catatan error jika ada."
+    validations:
+      required: false

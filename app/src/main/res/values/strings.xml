@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mass Print</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_tools">Alat Cetak</string>
+    <string name="tab_history">Riwayat</string>
+    <string name="tab_scan">Scan</string>
+    <string name="action_updates">Pembaruan</string>
+    <string name="action_settings">Pengaturan</string>
+    <string name="action_back">Kembali</string>
+</resources>

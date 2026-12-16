@@ -1,0 +1,187 @@
+name: Build & Release Mass Print APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Baca versionName & versionCode dari app/build.gradle.kts
+        id: version
+        run: |
+          VERSION_CODE=$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*=\s*([0-9]+).*/\1/')
+          VERSION_NAME=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*=\s*"([^"]+)".*/\1/')
+
+          if [ -z "$VERSION_CODE" ] || [ -z "$VERSION_NAME" ]; then
+            echo "Gagal membaca versionCode atau versionName dari app/build.gradle.kts"
+            exit 1
+          fi
+
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
+          if git rev-parse "refs/tags/v${VERSION_NAME}" >/dev/null 2>&1; then
+            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag v${VERSION_NAME} sudah ada. Melewati seluruh proses build dan rilis."
+          else
+            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+            echo "Tag v${VERSION_NAME} belum ada. Memulai proses build dan rilis."
+          fi
+
+      - name: Setup JDK 21 (Temurin)
+        if: steps.version.outputs.tag_exists == 'false'
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        if: steps.version.outputs.tag_exists == 'false'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Jalankan Unit Test Sebelum Rilis
+        if: steps.version.outputs.tag_exists == 'false'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Decode Keystore Rilis
+        if: steps.version.outputs.tag_exists == 'false'
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "Secret KEYSTORE_BASE64 belum dikonfigurasi."
+            exit 1
+          fi
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${{ github.workspace }}/app/release-keystore.jks"
+
+      - name: Build Release APK
+        if: steps.version.outputs.tag_exists == 'false'
+        env:
+          SIGNING_STORE_FILE: ${{ github.workspace }}/app/release-keystore.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Hapus Keystore Sementara
+        if: always()
+        run: rm -f "${{ github.workspace }}/app/release-keystore.jks"
+
+      - name: Siapkan APK & Hitung SHA-256
+        id: artifact
+        if: steps.version.outputs.tag_exists == 'false'
+        run: |
+          VERSION_NAME="${{ steps.version.outputs.version_name }}"
+          SOURCE_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)
+
+          if [ -z "$SOURCE_APK" ] || [ ! -f "$SOURCE_APK" ]; then
+            echo "Berkas APK rilis tidak ditemukan di app/build/outputs/apk/release"
+            exit 1
+          fi
+
+          TARGET_APK="MassPrint-v${VERSION_NAME}.apk"
+          cp "$SOURCE_APK" "$TARGET_APK"
+
+          SHA256_HASH=$(sha256sum "$TARGET_APK" | awk '{print $1}')
+          sha256sum "$TARGET_APK" > "${TARGET_APK}.sha256"
+
+          echo "apk_file=$TARGET_APK" >> "$GITHUB_OUTPUT"
+          echo "sha256_file=${TARGET_APK}.sha256" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256_HASH" >> "$GITHUB_OUTPUT"
+
+      - name: Perbarui version.json
+        if: steps.version.outputs.tag_exists == 'false'
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          APK_SHA256: ${{ steps.artifact.outputs.sha256 }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+
+          version_code = int(os.environ["VERSION_CODE"])
+          version_name = os.environ["VERSION_NAME"]
+          sha256 = os.environ["APK_SHA256"]
+
+          with open("version.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          data["versionCode"] = version_code
+          data["versionName"] = version_name
+          data["apkUrl"] = f"https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v{version_name}.apk"
+          data["sha256"] = sha256
+
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          EOF
+
+      - name: Commit version.json & Publikasikan Tag Git Secara Atomik
+        if: steps.version.outputs.tag_exists == 'false'
+        run: |
+          VERSION_NAME="${{ steps.version.outputs.version_name }}"
+          git config user.name "Massbim Dev Release Bot"
+          git config user.email "noreply@massbim.my.id"
+
+          git add version.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): perbarui version.json untuk v${VERSION_NAME} [skip ci]"
+          fi
+
+          git tag -a "v${VERSION_NAME}" -m "Mass Print v${VERSION_NAME}"
+
+          PUSH_SUCCESS=false
+          for ATTEMPT in 1 2 3; do
+            if git push --atomic origin HEAD:main "refs/tags/v${VERSION_NAME}"; then
+              PUSH_SUCCESS=true
+              break
+            fi
+            echo "Percobaan push ke-${ATTEMPT} gagal, mencoba ulang dalam 5 detik..."
+            sleep 5
+          done
+
+          if [ "$PUSH_SUCCESS" != "true" ]; then
+            echo "Gagal mempublikasikan commit version.json dan tag v${VERSION_NAME} setelah 3 percobaan."
+            exit 1
+          fi
+
+      - name: Publikasikan GitHub Release
+        if: steps.version.outputs.tag_exists == 'false'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version_name }}
+          name: Mass Print v${{ steps.version.outputs.version_name }}
+          fail_on_unmatched_files: true
+          body: |
+            ## Mass Print v${{ steps.version.outputs.version_name }}
+
+            Rilis resmi aplikasi Android **Mass Print** (`com.massprint.massbim`) oleh **Massbim Dev**.
+
+            ### Verifikasi Keaslian Berkas (SHA-256)
+            - **APK:** `MassPrint-v${{ steps.version.outputs.version_name }}.apk`
+            - **SHA-256:** `${{ steps.artifact.outputs.sha256 }}`
+
+            Lihat rincian perubahan lengkap di [`CHANGELOG.md`](https://github.com/bimofakot/mass-print/blob/main/CHANGELOG.md).
+          files: |
+            ${{ steps.artifact.outputs.apk_file }}
+            ${{ steps.artifact.outputs.sha256_file }}

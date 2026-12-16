@@ -1,0 +1,7 @@
+{
+  "versionCode": 2,
+  "versionName": "0.2.0",
+  "changelogId": "Rilis v0.2.0: DocumentWorkspace anti-sampah, penerimaan berkas masuk (WhatsApp/File Manager), Banded Strip Renderer < 15 MB RAM, pembaca PDF berkunci sandi, Exif & DPI checker, WebPageConverter, dan parser DOCX/XLSX murni Kotlin.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.2.0.apk",
+  "sha256": "9d5c0ef6bc938645c5b7fe59257cabb1b68fbea45bd8462fba0e8af902fa0dc2"
+}

@@ -1,0 +1,45 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top input paper stack (back sheet slightly offset for depth) -->
+    <path
+        android:fillColor="#FFDCE8FF"
+        android:pathData="M38,25 L72,25 C73.6,25 75,26.4 75,28 L75,42 L35,42 L35,28 C35,26.4 36.4,25 38,25 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35,29 L69,29 C70.6,29 72,30.4 72,32 L72,44 L32,44 L32,32 C32,30.4 33.4,29 35,29 Z" />
+
+    <!-- Modern printer body -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,42 L80,42 C83.3,42 86,44.7 86,48 L86,66 C86,69.3 83.3,72 80,72 L28,72 C24.7,72 22,69.3 22,66 L22,48 C22,44.7 24.7,42 28,42 Z" />
+
+    <!-- Printer top recess & Teal status accent bar -->
+    <path
+        android:fillColor="#FF1E3A8A"
+        android:pathData="M30,48 L78,48 L78,51.5 L30,51.5 Z" />
+    <path
+        android:fillColor="#FF14B8A6"
+        android:pathData="M67,47.5 A2.5,2.5 0 1,1 72,47.5 A2.5,2.5 0 1,1 67,47.5 Z" />
+
+    <!-- Output paper tray & crisp printed sheet -->
+    <path
+        android:fillColor="#FF1E3A8A"
+        android:pathData="M32,61 L76,61 L76,67 L32,67 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35,62 L73,62 L73,81 C73,82.7 71.7,84 70,84 L38,84 C36.3,84 35,82.7 35,81 Z" />
+
+    <!-- Crisp Teal print lines on output sheet -->
+    <path
+        android:fillColor="#FF14B8A6"
+        android:pathData="M41,68 L67,68 C67.8,68 68.5,68.7 68.5,69.5 C68.5,70.3 67.8,71 67,71 L41,71 C40.2,71 39.5,70.3 39.5,69.5 C39.5,68.7 40.2,68 41,68 Z" />
+    <path
+        android:fillColor="#FF2563EB"
+        android:pathData="M41,74 L61,74 C61.8,74 62.5,74.7 62.5,75.5 C62.5,76.3 61.8,77 61,77 L41,77 C40.2,77 39.5,76.3 39.5,75.5 C39.5,74.7 40.2,74 41,74 Z" />
+    <path
+        android:fillColor="#FF94A3B8"
+        android:pathData="M41,79 L54,79 C54.6,79 55,79.4 55,80 C55,80.6 54.6,81 54,81 L41,81 C40.4,81 40,80.6 40,80 C40,79.4 40.4,79 41,79 Z" />
+</vector>

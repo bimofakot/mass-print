@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "epson_l350",
+  "brand": "Epson",
+  "model": "L350",
+  "vendorId": 1208,
+  "productId": 2201,
+  "protocolFamily": "EPSON_ESCP2",
+  "colorCapable": true,
+  "dpiOptions": [
+    360,
+    720
+  ],
+  "defaultDpi": 360,
+  "marginMm": 3,
+  "marginsMm": {
+    "top": 3,
+    "right": 3,
+    "bottom": 3,
+    "left": 3
+  },
+  "supportedPapers": [
+    "A4",
+    "F4",
+    "A6"
+  ],
+  "raster": {
+    "stripHeightPx": 256,
+    "packBitsCompression": true,
+    "ejectByte": "0C"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13",
+  "drivers": [
+    {
+      "id": "epson_l350",
+      "brand": "Epson",
+      "model": "L350",
+      "vendorId": 1208,
+      "productId": 2201,
+      "usbClass": 7,
+      "protocolFamily": "EPSON_ESCP2",
+      "transports": [
+        "USB_OTG"
+      ],
+      "profilePath": "drivers/profiles/epson_l350.json"
+    }
+  ]
+}

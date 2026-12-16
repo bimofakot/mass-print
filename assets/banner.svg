@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Mass Print — Aplikasi Cetak Dokumen Android</title>
+  <desc id="banner-desc">Banner resmi Mass Print oleh Massbim Dev: Cetak Banyak Dokumen dari HP, Tanpa Ribet dan Tanpa Kabel Khusus.</desc>
+
+  <defs>
+    <linearGradient id="bg-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="52%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#0F766E" />
+    </linearGradient>
+
+    <radialGradient id="glow-blue" cx="25%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="glow-teal" cx="85%" cy="75%" r="48%">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#0D9488" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="printer-body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+
+    <linearGradient id="printer-top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+
+    <linearGradient id="paper-sheet" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+
+    <linearGradient id="accent-bar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="60%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+
+    <filter id="soft-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.45" />
+    </filter>
+
+    <clipPath id="banner-clip">
+      <rect x="0" y="0" width="1200" height="320" rx="20" ry="20" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#banner-clip)">
+    <!-- Latar Gradien Utama -->
+    <rect width="1200" height="320" fill="url(#bg-gradient)" />
+    <rect width="1200" height="320" fill="url(#glow-blue)" />
+    <rect width="1200" height="320" fill="url(#glow-teal)" />
+
+    <!-- Pola Titik Halus Dekoratif -->
+    <g fill="#FFFFFF" fill-opacity="0.06">
+      <circle cx="64" cy="44" r="2" />
+      <circle cx="96" cy="44" r="2" />
+      <circle cx="128" cy="44" r="2" />
+      <circle cx="160" cy="44" r="2" />
+      <circle cx="64" cy="76" r="2" />
+      <circle cx="96" cy="76" r="2" />
+      <circle cx="128" cy="76" r="2" />
+      <circle cx="1110" cy="48" r="2.5" />
+      <circle cx="1142" cy="48" r="2.5" />
+      <circle cx="1110" cy="80" r="2.5" />
+      <circle cx="1142" cy="80" r="2.5" />
+    </g>
+
+    <!-- Garis Aksen Halus di Bagian Atas -->
+    <rect x="64" y="42" width="76" height="5" rx="2.5" fill="url(#accent-bar)" />
+
+    <!-- Kumpulan Konten Teks Kiri -->
+    <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, sans-serif">
+      <!-- Lencana Identitas -->
+      <rect x="152" y="34" width="128" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2" />
+      <circle cx="166" cy="45" r="4" fill="#F59E0B" />
+      <text x="177" y="49" font-size="11.5" font-weight="600" fill="#F8FAFC" letter-spacing="0.4">MASSBIM DEV</text>
+
+      <!-- Judul Utama -->
+      <text x="64" y="122" font-size="56" font-weight="800" fill="#FFFFFF" letter-spacing="-1">Mass Print</text>
+
+      <!-- Tagline -->
+      <text x="64" y="162" font-size="20" font-weight="500" fill="#E2E8F0">
+        Cetak Banyak Dokumen dari HP, Tanpa Ribet &amp; Tanpa Kabel Khusus
+      </text>
+
+      <!-- 4 Pil Fitur -->
+      <g transform="translate(64, 206)">
+        <!-- Pil 1: USB OTG Class 7 -->
+        <g>
+          <rect x="0" y="0" width="166" height="40" rx="20" fill="#2563EB" fill-opacity="0.32" stroke="#60A5FA" stroke-opacity="0.55" stroke-width="1.2" />
+          <circle cx="22" cy="20" r="5" fill="#60A5FA" />
+          <text x="36" y="25" font-size="13.5" font-weight="600" fill="#F8FAFC">USB OTG Class 7</text>
+        </g>
+
+        <!-- Pil 2: Bluetooth & Wi-Fi -->
+        <g transform="translate(178, 0)">
+          <rect x="0" y="0" width="168" height="40" rx="20" fill="#0D9488" fill-opacity="0.32" stroke="#2DD4BF" stroke-opacity="0.55" stroke-width="1.2" />
+          <circle cx="22" cy="20" r="5" fill="#2DD4BF" />
+          <text x="36" y="25" font-size="13.5" font-weight="600" fill="#F8FAFC">Bluetooth &amp; Wi-Fi</text>
+        </g>
+
+        <!-- Pil 3: A4 • F4 • KTP • Resi -->
+        <g transform="translate(358, 0)">
+          <rect x="0" y="0" width="186" height="40" rx="20" fill="#F59E0B" fill-opacity="0.22" stroke="#FBBF24" stroke-opacity="0.6" stroke-width="1.2" />
+          <circle cx="22" cy="20" r="5" fill="#FBBF24" />
+          <text x="36" y="25" font-size="13.5" font-weight="600" fill="#FEF3C7">A4 • F4 • KTP • Resi</text>
+        </g>
+
+        <!-- Pil 4: RAM < 15 MB -->
+        <g transform="translate(556, 0)">
+          <rect x="0" y="0" width="144" height="40" rx="20" fill="#0F172A" fill-opacity="0.55" stroke="#94A3B8" stroke-opacity="0.45" stroke-width="1.2" />
+          <circle cx="22" cy="20" r="5" fill="#34D399" />
+          <text x="36" y="25" font-size="13.5" font-weight="600" fill="#F8FAFC">RAM &lt; 15 MB</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- Ilustrasi Printer & Tumpukan Kertas Animasi di Sisi Kanan -->
+    <g transform="translate(835, 34)" filter="url(#soft-shadow)">
+      <!-- Laci Input Kertas Belakang -->
+      <path d="M 68 38 L 232 38 L 244 102 L 56 102 Z" fill="#1E293B" stroke="#475569" stroke-width="1.5" />
+
+      <!-- Tumpukan Kertas Input Putih Bergerak Lembut -->
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values="0 0; 0 4; 0 0"
+          dur="3.6s"
+          repeatCount="indefinite" />
+        <!-- Lembar Belakang -->
+        <rect x="84" y="16" width="132" height="84" rx="5" fill="#CBD5E1" />
+        <!-- Lembar Tengah -->
+        <rect x="79" y="21" width="142" height="82" rx="5" fill="#E2E8F0" />
+        <!-- Lembar Depan -->
+        <rect x="74" y="26" width="152" height="80" rx="5" fill="url(#paper-sheet)" />
+        <!-- Garis Dokumen pada Kertas Input -->
+        <rect x="92" y="42" width="74" height="5" rx="2.5" fill="#2563EB" fill-opacity="0.7" />
+        <rect x="92" y="54" width="114" height="4" rx="2" fill="#94A3B8" fill-opacity="0.7" />
+        <rect x="92" y="64" width="98" height="4" rx="2" fill="#94A3B8" fill-opacity="0.55" />
+      </g>
+
+      <!-- Bodi Utama Printer -->
+      <rect x="22" y="96" width="256" height="106" rx="16" fill="url(#printer-body)" stroke="#475569" stroke-width="1.5" />
+      <!-- Panel Atas Printer -->
+      <path d="M 38 96 L 262 96 C 271 96 278 103 278 112 L 278 134 L 22 134 L 22 112 C 22 103 29 96 38 96 Z" fill="url(#printer-top)" />
+
+      <!-- Celah Kertas Atas & Garis Aksen Brand -->
+      <rect x="64" y="106" width="172" height="8" rx="4" fill="#020617" />
+      <rect x="38" y="133" width="224" height="3" rx="1.5" fill="url(#accent-bar)" fill-opacity="0.85" />
+
+      <!-- Panel Kontrol Kanan (LED Berkedip Halus) -->
+      <rect x="206" y="108" width="54" height="18" rx="9" fill="#0F172A" stroke="#334155" stroke-width="1" />
+
+      <!-- LED Daya (Hijau/Teal Berkedip Halus) -->
+      <circle cx="220" cy="117" r="4" fill="#0D9488">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite" />
+        <animate attributeName="r" values="4;4.6;4" dur="2.2s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- LED Aktivitas Cetak (Amber Berkedip Bergantian) -->
+      <circle cx="235" cy="117" r="3.6" fill="#F59E0B">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="1.4s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- LED Koneksi Nirkabel (Biru) -->
+      <circle cx="249" cy="117" r="3.2" fill="#2563EB">
+        <animate attributeName="opacity" values="0.6;1;0.6" dur="2.8s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- Celah Keluar Kertas Depan -->
+      <rect x="52" y="164" width="196" height="16" rx="5" fill="#020617" />
+
+      <!-- Tumpukan Kertas Keluar Putih Bergerak Lembut -->
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values="0 -4; 0 3; 0 -4"
+          dur="3.6s"
+          repeatCount="indefinite" />
+        <!-- Bayangan Kertas Bawah -->
+        <rect x="64" y="176" width="172" height="72" rx="6" fill="#CBD5E1" />
+        <!-- Kertas Utama Keluar -->
+        <rect x="68" y="172" width="164" height="72" rx="6" fill="url(#paper-sheet)" />
+        <!-- Konten Dokumen Tercetak -->
+        <rect x="86" y="186" width="54" height="6" rx="3" fill="#0D9488" />
+        <rect x="148" y="186" width="66" height="6" rx="3" fill="#2563EB" fill-opacity="0.3" />
+        <rect x="86" y="200" width="128" height="4.5" rx="2" fill="#64748B" fill-opacity="0.65" />
+        <rect x="86" y="210" width="108" height="4.5" rx="2" fill="#64748B" fill-opacity="0.5" />
+        <rect x="86" y="220" width="84" height="4.5" rx="2" fill="#64748B" fill-opacity="0.4" />
+        <rect x="192" y="218" width="22" height="14" rx="2.5" fill="#F59E0B" fill-opacity="0.85" />
+      </g>
+    </g>
+  </g>
+</svg>

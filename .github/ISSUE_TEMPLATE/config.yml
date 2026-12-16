@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Kontak Langsung & Keamanan (Massbim Dev)"
+    url: "mailto:bimo@massbim.my.id"
+    about: "Hubungi pengembang secara privat untuk laporan kerentanan keamanan atau kerja sama."
+  - name: "Situs Resmi Massbim Dev"
+    url: "https://massbim.my.id"
+    about: "Informasi resmi, panduan penggunaan, dan pembaruan proyek Mass Print."

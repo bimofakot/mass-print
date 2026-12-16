@@ -1,0 +1,323 @@
+package com.massprint.massbim.ui.settings
+
+import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.ColorLens
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.massprint.massbim.core.ui.theme.LocalAccessibilityConfig
+import com.massprint.massbim.core.ui.theme.LocalReduceMotion
+import com.massprint.massbim.core.ui.theme.ThemeMode
+import com.massprint.massbim.core.workspace.AppPreferencesState
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsModalSheet(
+    preferences: AppPreferencesState,
+    cacheSizeLabel: String,
+    onSelectThemeMode: (ThemeMode) -> Unit,
+    onToggleDynamicColor: (Boolean) -> Unit,
+    onToggleElderlyMode: (Boolean) -> Unit,
+    onClearCache: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val accessibility = LocalAccessibilityConfig.current
+    val reduceMotion = LocalReduceMotion.current
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Expanded,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = "Pengaturan Mass Print",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+
+            // Theme mode selection
+            Text(
+                text = "Tampilan Tema",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                val modes = ThemeMode.entries
+                modes.forEachIndexed { index, mode ->
+                    ToggleButton(
+                        checked = preferences.themeMode == mode,
+                        onCheckedChange = { onSelectThemeMode(mode) },
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = accessibility.minButtonHeight)
+                            .semantics { role = Role.RadioButton }
+                            .testTag("settings_theme_${mode.name}"),
+                    ) {
+                        Text(
+                            text = when (mode) {
+                                ThemeMode.SYSTEM -> "Sistem"
+                                ThemeMode.LIGHT -> "Terang"
+                                ThemeMode.DARK -> "Gelap"
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            // Dynamic Color toggle
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minButtonHeight)
+                        .clickable { onToggleDynamicColor(!preferences.dynamicColor) }
+                        .testTag("settings_dynamic_color_row"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ColorLens,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = "Warna Dinamis (Wallpaper)",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = "Nonaktif secara bawaan agar biru-teal khas tetap tampil",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = preferences.dynamicColor,
+                        onCheckedChange = onToggleDynamicColor,
+                    )
+                }
+            }
+
+            // Elderly Mode toggle (1.22x text scale + 64dp buttons)
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minButtonHeight)
+                        .clickable { onToggleElderlyMode(!preferences.elderlyMode) }
+                        .padding(14.dp)
+                        .testTag("settings_elderly_mode_row"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AccessibilityNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = "Mode Tombol & Teks Besar (Lansia)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "Perbesar teks 1,22× dan tinggi tombol minimal 64 dp",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = preferences.elderlyMode,
+                        onCheckedChange = onToggleElderlyMode,
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            // Workspace Cache Status + Manual Clear Button
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                    ) {
+                        Text(
+                            text = "Ruang Kerja Cache (active_job)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "Terpakai: $cacheSizeLabel • Dibersihkan otomatis saat mulai & selesai cetak",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = onClearCache,
+                        modifier = Modifier
+                            .heightIn(min = accessibility.minButtonHeight)
+                            .testTag("clear_cache_button"),
+                    ) {
+                        Text("Bersihkan Cache")
+                    }
+                }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                    Column {
+                        Text(
+                            text = "Mass Print • v0.2.0",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = if (reduceMotion) {
+                                "Animasi Dikurangi (Mengikuti pengaturan aksesibilitas sistem)"
+                            } else {
+                                "Render Strip < 15 MB RAM • Multi-Format PDF, Foto, Web, DOCX & XLSX"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = accessibility.minButtonHeight),
+            ) {
+                Text("Selesai")
+            }
+        }
+    }
+}
+
+@Composable
+fun UpdatesInfoDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pembaruan Mass Print v0.2.0") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Mesin Dokumen & Render Hemat Memori kini aktif:",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "• Buka PDF (termasuk PDF terkunci sandi), Foto, Halaman Web, .docx & .xlsx langsung\n" +
+                        "• Terima kiriman berkas dari WhatsApp & File Manager (ACTION_SEND / VIEW)\n" +
+                        "• Banded Strip Renderer 256 px (< 15 MB RAM) & auto-cleanup cache\n" +
+                        "• Koreksi rotasi Exif, peringatan foto < 120 DPI & Putihkan Latar Dokumen\n" +
+                        "• Smart Guard F4 vs A4 otomatis untuk berkas nyata",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Mengerti")
+            }
+        },
+    )
+}

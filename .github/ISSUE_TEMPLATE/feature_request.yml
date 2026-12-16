@@ -1,0 +1,36 @@
+name: "Permintaan Fitur"
+description: "Usulkan fitur baru, ukuran kertas, atau peningkatan kenyamanan penggunaan."
+title: "[Fitur]: "
+labels:
+  - "enhancement"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Punya ide agar **Mass Print** makin membantu aktivitas cetak Anda? Bagikan usulan Anda di sini!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Kebutuhan atau Masalah yang Ingin Diselesaikan"
+      description: "Ceritakan situasi nyata ketika fitur ini dibutuhkan."
+      placeholder: "Contoh: Saya sering mencetak beberapa struk/resi sekaligus dalam satu kertas A4..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Usulan Solusi atau Cara Kerja yang Diinginkan"
+      description: "Jelaskan gambaran fitur yang Anda bayangkan."
+      placeholder: "Contoh: Tambahkan preset tata letak 4-in-1 khusus resi marketplace..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Konteks Tambahan (Opsional)"
+      description: "Contoh skenario penggunaan di rumah, kampus, kantor, atau usaha fotokopi/UMKM."
+    validations:
+      required: false

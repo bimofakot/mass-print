@@ -1,0 +1,69 @@
+name: "Laporan Printer Baru / Kompatibilitas"
+description: "Laporkan seri printer yang belum didukung atau butuh penyesuaian profil driver."
+title: "[Printer]: "
+labels:
+  - "printer"
+  - "driver"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah membantu memperluas daftar printer yang didukung oleh **Mass Print**!
+        Isi informasi di bawah semampu Anda (boleh menggunakan Bahasa Indonesia maupun Inggris).
+
+  - type: input
+    id: printer_model
+    attributes:
+      label: "Merek & Seri Printer"
+      description: "Tuliskan merek dan tipe lengkap printer Anda."
+      placeholder: "Contoh: Epson L3210 / Canon PIXMA G2010 / Eppos EP58D"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: connection_type
+    attributes:
+      label: "Jenis Koneksi yang Digunakan"
+      options:
+        - "USB OTG (Kabel USB)"
+        - "Bluetooth Classic / BLE"
+        - "Wi-Fi Lokal (LAN / Wireless)"
+    validations:
+      required: true
+
+  - type: input
+    id: usb_ids
+    attributes:
+      label: "USB Vendor ID (VID) & Product ID (PID) (Opsional)"
+      description: "Jika terhubung lewat USB OTG dan diketahui (desimal atau heksadesimal)."
+      placeholder: "Contoh: VID 1208 (0x04B8), PID 2201 (0x0899)"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: paper_sizes
+    attributes:
+      label: "Ukuran Kertas yang Sering Dipakai pada Printer Ini"
+      options:
+        - label: "A4 (210 × 297 mm)"
+        - label: "F4 / Folio (215 × 330 mm)"
+        - label: "A6 / Foto 4×6"
+        - label: "Thermal 58 mm"
+        - label: "Thermal 80 mm"
+
+  - type: input
+    id: device_info
+    attributes:
+      label: "Tipe HP & Versi Android"
+      placeholder: "Contoh: Redmi Note 12, Android 14"
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Catatan Tambahan atau Kendala yang Ditemui"
+      description: "Jelaskan apakah printer terdeteksi namun gagal mencetak, margin bergeser, atau hal lainnya."
+      placeholder: "Contoh: Kertas keluar kosong, atau bagian bawah halaman F4 terpotong..."
+    validations:
+      required: false
