@@ -19,6 +19,7 @@ jobs:
   quality-gate:
     name: Uji Unit & Kompilasi Debug
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repositori
@@ -37,3 +38,17 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Panduan Jika Uji Gagal
+        if: failure()
+        run: |
+          cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ### ❌ Uji Unit atau Kompilasi Gagal
+
+          **Jangan di-merge ke `main` terlebih dahulu.**
+
+          **Langkah Penanganan:**
+          1. Buka langkah **Jalankan Unit Test & Build Debug** di atas dan salin baris error-nya.
+          2. Jika ini PR **Dependabot** saat masih fokus membangun fitur di AI Studio, Anda boleh membiarkannya atau menekan **Close pull request** sementara.
+          3. Jika ingin menerapkan pembaruan ini: perbaiki kompatibilitas kodenya di **Google AI Studio** lalu *push* ke `main`, kemudian tulis komentar **`@dependabot rebase`** di PR ini agar diuji ulang otomatis.
+          EOF

@@ -17,6 +17,7 @@ jobs:
   build-and-release:
     name: Build & Release APK
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repositori
@@ -65,12 +66,14 @@ jobs:
 
       - name: Decode Keystore Rilis
         if: steps.version.outputs.tag_exists == 'false'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+          if [ -z "$KEYSTORE_BASE64" ]; then
             echo "Secret KEYSTORE_BASE64 belum dikonfigurasi."
             exit 1
           fi
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${{ github.workspace }}/app/release-keystore.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/app/release-keystore.jks"
 
       - name: Build Release APK
         if: steps.version.outputs.tag_exists == 'false'
@@ -128,7 +131,7 @@ jobs:
 
           data["versionCode"] = version_code
           data["versionName"] = version_name
-          data["apkUrl"] = f"https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v{version_name}.apk"
+          data["apkUrl"] = f"https://github.com/bimofakot/mass-print/releases/download/v{version_name}/MassPrint-v{version_name}.apk"
           data["sha256"] = sha256
 
           with open("version.json", "w", encoding="utf-8") as f:
@@ -176,6 +179,10 @@ jobs:
             ## Mass Print v${{ steps.version.outputs.version_name }}
 
             Rilis resmi aplikasi Android **Mass Print** (`com.massprint.massbim`) oleh **Massbim Dev**.
+
+            ### Cara Pasang di HP Android
+            - Unduh berkas yang berakhiran **`.apk`** di bawah ini, lalu ketuk untuk memasang aplikasi.
+            - Berkas `.sha256` hanya digunakan untuk pengecekan keaslian file secara manual.
 
             ### Verifikasi Keaslian Berkas (SHA-256)
             - **APK:** `MassPrint-v${{ steps.version.outputs.version_name }}.apk`

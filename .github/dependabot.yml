@@ -1,0 +1,55 @@
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Jakarta"
+    open-pull-requests-limit: 3
+    groups:
+      build-tools:
+        patterns:
+          - "gradle-wrapper"
+          - "com.android.application*"
+          - "com.android.library*"
+          - "org.jetbrains.kotlin.*"
+        update-types:
+          - "minor"
+          - "patch"
+      androidx-and-libraries:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "gradle-wrapper"
+          - "com.android.application*"
+          - "com.android.library*"
+          - "org.jetbrains.kotlin.*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "androidx.webkit:webkit"
+        update-types:
+          - "version-update:semver-major"
+    labels:
+      - "pemeliharaan"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "09:00"
+      timezone: "Asia/Jakarta"
+    open-pull-requests-limit: 2
+    groups:
+      ci-actions:
+        patterns:
+          - "*"
+    labels:
+      - "pemeliharaan"
+    commit-message:
+      prefix: "chore(ci)"
