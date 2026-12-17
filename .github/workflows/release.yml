@@ -1,4 +1,4 @@
-name: Build & Release Mass Print APK
+name: Rilis APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,9 +15,11 @@ concurrency:
 
 jobs:
   build-and-release:
-    name: Build & Release APK
+    name: Build & Rilis APK
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repositori
