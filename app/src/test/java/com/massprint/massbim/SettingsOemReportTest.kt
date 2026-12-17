@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
-import com.massprint.massbim.core.crash.CrashRecoveryManager
+import com.massbim.core.common.crash.CrashRecoveryManager
 import com.massprint.massbim.core.ui.theme.ThemeMode
 import com.massprint.massbim.core.workspace.AppSettingsState
 import com.massprint.massbim.core.workspace.AppVersionInfo
@@ -215,6 +215,7 @@ class SettingsOemReportTest {
             val ex = IllegalStateException("Gagal membuka /data/user/0/com.massprint.massbim/cache/secret.pdf")
             CrashRecoveryManager.writeCrashFile(
                 cacheDir = cacheRoot,
+                appName = "MassPrint",
                 threadName = "main",
                 throwable = ex,
                 versionName = "0.6.0",

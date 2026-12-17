@@ -66,7 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.massprint.massbim.core.crash.CrashRecoveryReport
+import com.massbim.core.common.crash.CrashRecoveryReport
 import com.massprint.massbim.core.ui.theme.LocalAccessibilityConfig
 import com.massprint.massbim.core.workspace.AppServices
 import com.massprint.massbim.core.workspace.AppVersionInfo

@@ -6,8 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.massprint.massbim.converter.DocumentConverterPipeline
 import com.massprint.massbim.converter.ImportOutcome
-import com.massprint.massbim.core.crash.CrashRecoveryManager
-import com.massprint.massbim.core.crash.CrashRecoveryReport
+import com.massbim.core.common.crash.CrashRecoveryManager
+import com.massbim.core.common.crash.CrashRecoveryReport
 import com.massprint.massbim.core.ui.theme.ThemeMode
 import com.massprint.massbim.printer.driver.DriverSyncState
 import com.massprint.massbim.printer.model.DiscoveredPrinter

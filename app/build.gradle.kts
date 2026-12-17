@@ -15,8 +15,8 @@ android {
 
   defaultConfig {
     applicationId = "com.massprint.massbim"
-    minSdk = 24
-    targetSdk = 36
+    minSdk = 26
+    targetSdk = 37
     versionCode = 600
     versionName = "0.6.0"
 
@@ -96,6 +96,7 @@ kotlin {
 }
 
 dependencies {
+  implementation(libs.massbim.core.common)
   coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 
   implementation(platform(libs.androidx.compose.bom))

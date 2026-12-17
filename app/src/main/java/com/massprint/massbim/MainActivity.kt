@@ -65,8 +65,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.material3.TextButton
-import com.massprint.massbim.core.crash.CrashRecoveryManager
-import com.massprint.massbim.core.ui.adaptive.LocalAdaptiveLayout
+import com.massbim.core.common.crash.CrashRecoveryManagerimport com.massprint.massbim.core.ui.adaptive.LocalAdaptiveLayout
 import com.massprint.massbim.core.ui.adaptive.rememberAdaptiveLayout
 import com.massprint.massbim.core.ui.components.MassPrintTopBar
 import com.massprint.massbim.core.ui.components.MiniBrandMark
@@ -105,7 +104,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        CrashRecoveryManager.install(applicationContext)
+        CrashRecoveryManager.install(
+            context = applicationContext,
+            appName = "MassPrint",
+            versionName = AppVersionInfo.resolveVersionName(applicationContext),
+            versionCode = AppVersionInfo.resolveVersionCode(applicationContext),
+        )
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
