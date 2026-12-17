@@ -23,7 +23,7 @@ dependencyResolutionManagement {
     mavenCentral()
     maven("https://jitpack.io") {
       content {
-        includeGroup("com.github.bimofakot.android-core")
+        includeGroup("com.github.bimofakot")
       }
     }
   }
