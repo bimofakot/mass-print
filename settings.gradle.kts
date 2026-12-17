@@ -21,6 +21,11 @@ dependencyResolutionManagement {
     google()
     maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
     mavenCentral()
+    maven("https://jitpack.io") {
+      content {
+        includeGroup("com.github.bimofakot.android-core")
+      }
+    }
   }
 }
 
