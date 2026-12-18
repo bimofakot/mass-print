@@ -7,7 +7,31 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- Antrean cetak massal (*batch* multi-file), `GitHubAppUpdater` dengan `PackageInstaller.Session`, serta tuning R8 dan audit rilis stabil `v1.0.0`.
+- **`v0.8.0`:** Aktivasi tab ke-4 **Scan** dengan pemindai kamera dokumen **100% Pure Kotlin tanpa Google Play Services** (`CameraX`, koreksi perspektif `Matrix.setPolyToPoly`, *Bradley Adaptive Thresholding*, multi-halaman PDF).
+- **`v0.9.0`:** Penghapusan total Mode Simulasi, desain ulang kartu koneksi universal Beranda/Pemilih Printer/Pratinjau, pembersihan kode mati (*clean code*), dan penyelesaian *warning* Kotlin `2.5.0`.
+- **`v0.10.0`:** Dukungan scanner hardware standar universal (**eSCL / AirScan** via Wi-Fi `_uscan._tcp` & USB IPP-over-USB `Class 7 Protocol 4`) serta alur *Scan-lalu-Cetak*.
+- **`v1.0.0`:** Tuning R8 (`proguard-rules.pro`), audit penuh `AndroidManifest.xml`, dan rilis stabil publik.
+
+---
+
+## [0.7.0] - 2026-12-18
+
+Rilis **Tahap 7** yang menghadirkan **Cetak Massal (Batch Print Queue)** untuk mencetak banyak dokumen, foto, dan label resi secara berurutan, serta **Auto-Update In-App Resmi (`GitHubAppUpdater`)** langsung dari GitHub Releases dengan verifikasi **SHA-256**.
+
+### Ditambahkan
+- **Mesin & Layar Cetak Massal (`BatchPrintQueueManager` + `BatchQueueScreen`):**
+  - Mendukung antrean campuran PDF, dokumen `.docx`/`.xlsx`, foto (`PickMultipleVisualMedia`), `OpenMultipleDocuments`, serta kiriman banyak berkas langsung via `ACTION_SEND_MULTIPLE` agar masuk sebagai item antrean individual.
+  - Kontrol per item sebelum dan selama antrean berjalan: ubah ukuran kertas, mode warna, jumlah salinan, geser urutan naik/turun, pratinjau item, antrekan ulang item gagal/dibatalkan, pembatalan per item (termasuk item yang sedang `PRINTING` lalu otomatis lanjut ke antrean berikutnya), serta **Batalkan Semua Antrean**.
+  - Menjaga layar tetap menyala (`keepScreenOn`) selama pencetakan massal aktif, meminta izin `POST_NOTIFICATIONS` secara *just-in-time* untuk printer fisik, serta mencatat setiap item berhasil ke `HistoryRepository`.
+  - Pintasan cepat antrean di **Beranda**, menu `SplitButton` **Pratinjau**, tombol tambah ke antrean di **Studio Resi**, spanduk monitor aktif di **Riwayat**, serta proteksi cache `DocumentWorkspace.protectJob` agar berkas antrean tidak terhapus saat pembersihan ruang kerja.
+- **Auto-Update In-App Resmi GitHub Releases (`GitHubAppUpdater` + `InstallStatusReceiver` + `AppUpdateModalSheet`):**
+  - Memeriksa metadata `https://github.com/bimofakot/mass-print/releases/latest/download/version.json` di latar belakang saat aplikasi dibuka (jika diaktifkan di Pengaturan) maupun manual dari ikon pembaruan Top App Bar & menu Pengaturan, lengkap dengan titik indikator **Teal** saat pembaruan tersedia.
+  - Mengunduh APK resmi via `HttpURLConnection` (HTTPS-only dengan penanganan redirect) langsung ke `cacheDir/updates/` memakai `LinearWavyProgressIndicator` tanpa terbentur batas kuota `DownloadManager` Android 16, disertai verifikasi integritas **SHA-256** otomatis sebelum instalasi.
+  - Memeriksa `canRequestPackageInstalls()` (`REQUEST_INSTALL_PACKAGES` API 26+) dengan `LifecycleResumeEffect` saat kembali dari Pengaturan, memasang APK melalui `PackageInstaller.Session` + explicit `PendingIntent` (`FLAG_MUTABLE`) + `InstallStatusReceiver` (`exported = false`), fallback `FileProvider` (`ACTION_VIEW`), serta pembersihan otomatis direktori `cacheDir/updates/`.
+- **Pengujian Unit & Robolectric (`BatchAndUpdaterTest`):** Verifikasi pencetakan berurutan campuran PDF/Foto/Resi ke `HistoryRepository`, pembatalan item aktif maupun seluruh antrean, proteksi `DocumentWorkspace.protectJob`, parser `version.json`, unduhan ke `cacheDir/updates/`, penolakan APK apabila `SHA-256` tidak cocok, pemeriksaan `canRequestPackageInstalls()`, `PackageInstaller.Session` + `InstallStatusReceiver`, dan URI `FileProvider`.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.7.0` (`versionCode = 700`) di `app/build.gradle.kts`, `AppVersionInfo`, `ChangelogCatalog`, `version.json`, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -147,7 +171,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.6.1...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/bimofakot/mass-print/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/bimofakot/mass-print/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/bimofakot/mass-print/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/bimofakot/mass-print/compare/v0.4.0...v0.5.0

@@ -1,17 +1,20 @@
 package com.massbim.massprint.core.workspace
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.massbim.massprint.converter.DocumentConverterPipeline
-import com.massbim.massprint.converter.ImportOutcome
 import com.massbim.core.common.crash.CrashRecoveryManager
 import com.massbim.core.common.crash.CrashRecoveryReport
+import com.massbim.massprint.batch.BatchQueueUiState
+import com.massbim.massprint.converter.DocumentConverterPipeline
+import com.massbim.massprint.converter.ImportOutcome
 import com.massbim.massprint.core.ui.theme.ThemeMode
 import com.massbim.massprint.printer.driver.DriverSyncState
 import com.massbim.massprint.printer.model.DiscoveredPrinter
 import com.massbim.massprint.printer.transport.HardwareDiscoveryState
+import com.massbim.massprint.updater.AppUpdateUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +53,7 @@ data class MassPrintUiState(
     val pdfPasswordPrompt: PdfPasswordPromptState? = null,
     val cacheSizeLabel: String = "0 KB",
     val pendingPreviewDispatch: PendingPreviewDispatch? = null,
+    val pendingBatchNavigationToken: Long = 0L,
     val hasUnseenUpdateBadge: Boolean = true,
     val hardwareDiscovery: HardwareDiscoveryState = HardwareDiscoveryState(),
     val selectedHardwarePrinter: DiscoveredPrinter? = null,
@@ -64,22 +68,30 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     private val historyRepository = AppServices.historyRepository(application)
     private val workspace = AppServices.workspace(application)
     private val hardwareManager = AppServices.hardwareSessionManager(application)
+    private val batchQueueManager = AppServices.batchQueueManager(application)
+    private val appUpdater = AppServices.appUpdater(application)
 
     private val _uiState = MutableStateFlow(loadInitialState())
     val uiState: StateFlow<MassPrintUiState> = _uiState.asStateFlow()
+
+    val batchQueueState: StateFlow<BatchQueueUiState> = batchQueueManager.uiState
+    val appUpdateState: StateFlow<AppUpdateUiState> = appUpdater.uiState
 
     private var activeImportJob: Job? = null
 
     init {
         settingsRepository.settingsFlow
             .onEach { settings ->
+                val currentCode = AppVersionInfo.resolveVersionCode(getApplication())
+                val unseenChangelog = ChangelogCatalog.shouldShowVersionGreeting(
+                    currentVersionCode = currentCode,
+                    lastSeenVersionCode = settings.lastSeenChangelogVersionCode,
+                )
+                val remoteUpdate = appUpdater.uiState.value.hasUpdateAvailable
                 _uiState.update { state ->
                     state.copy(
                         preferences = settings,
-                        hasUnseenUpdateBadge = ChangelogCatalog.shouldShowVersionGreeting(
-                            currentVersionCode = AppVersionInfo.resolveVersionCode(getApplication()),
-                            lastSeenVersionCode = settings.lastSeenChangelogVersionCode,
-                        ),
+                        hasUnseenUpdateBadge = unseenChangelog || remoteUpdate,
                     )
                 }
             }
@@ -88,6 +100,29 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         historyRepository.historyFlow
             .onEach { entries ->
                 _uiState.update { it.copy(history = entries) }
+            }
+            .launchIn(viewModelScope)
+
+        batchQueueManager.uiState
+            .onEach { batchState ->
+                val banner = batchState.lastBannerMessage
+                if (!banner.isNullOrBlank()) {
+                    _uiState.update { it.copy(statusBannerMessage = banner) }
+                    batchQueueManager.dismissBannerMessage()
+                }
+            }
+            .launchIn(viewModelScope)
+
+        appUpdater.uiState
+            .onEach { updateState ->
+                val currentCode = AppVersionInfo.resolveVersionCode(getApplication())
+                val unseenChangelog = ChangelogCatalog.shouldShowVersionGreeting(
+                    currentVersionCode = currentCode,
+                    lastSeenVersionCode = _uiState.value.preferences.lastSeenChangelogVersionCode,
+                )
+                _uiState.update { state ->
+                    state.copy(hasUnseenUpdateBadge = unseenChangelog || updateState.hasUpdateAvailable)
+                }
             }
             .launchIn(viewModelScope)
 
@@ -114,6 +149,10 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
             // Only wipe stale cache once per cold process launch so screen rotations keep active_job files intact
             if (AppServices.shouldRunColdStartCleanup()) {
                 workspace.cleanupAll()
+                appUpdater.cleanupCache()
+                if (_uiState.value.preferences.autoCheckUpdatesOnStart) {
+                    appUpdater.checkForUpdates(silentIfOffline = true)
+                }
             }
             hardwareManager.refreshUsbPrinters()
             refreshCacheSize()
@@ -151,13 +190,15 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun clearWorkspaceCacheManual(onCleared: () -> Unit = {}) {
         viewModelScope.launch {
+            batchQueueManager.clearAllNonPrinting()
             workspace.cleanupAll()
+            appUpdater.cleanupCache()
             val bytes = workspace.calculateCacheSizeBytes()
             _uiState.update { state ->
                 state.copy(
                     cacheSizeLabel = DocumentWorkspace.formatCacheSize(bytes),
                     lastResumeDocument = if (state.lastResumeDocument?.isDemo == false) null else state.lastResumeDocument,
-                    statusBannerMessage = "Cache sementara active_job berhasil dibersihkan.",
+                    statusBannerMessage = "Cache sementara active_job & updates berhasil dibersihkan.",
                 )
             }
             onCleared()
@@ -319,7 +360,156 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun markUpdateChecked() {
-        _uiState.update { it.copy(hasUnseenUpdateBadge = false) }
+        val remoteAvailable = appUpdater.uiState.value.hasUpdateAvailable
+        _uiState.update { it.copy(hasUnseenUpdateBadge = remoteAvailable) }
+    }
+
+    fun checkForAppUpdates(silentIfOffline: Boolean = false) {
+        appUpdater.checkForUpdates(silentIfOffline = silentIfOffline)
+    }
+
+    fun startAppUpdateDownload() {
+        appUpdater.startDownloadAndInstall()
+    }
+
+    fun cancelAppUpdateDownload() {
+        appUpdater.cancelDownload()
+    }
+
+    fun retryAppUpdateInstall() {
+        appUpdater.retryInstallIfPermitted()
+    }
+
+    fun onResumeCheckInstallPermission() {
+        appUpdater.onResumeCheckInstallPermission()
+    }
+
+    fun consumePendingConfirmIntent() {
+        appUpdater.consumePendingConfirmIntent()
+    }
+
+    fun buildManageInstallPermissionIntent(): Intent = appUpdater.buildManageInstallPermissionIntent()
+
+    fun buildFallbackFileProviderIntent(): Intent? = appUpdater.buildFallbackFileProviderIntent()
+
+    fun enqueueDeviceUrisToBatch(
+        uris: List<Uri>,
+        sourceType: DocumentSourceType,
+        openBatchScreen: Boolean = true,
+    ) {
+        if (uris.isEmpty()) return
+        activeImportJob?.cancel()
+        activeImportJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isConvertingDocument = true,
+                    conversionMessage = "Menyiapkan ${uris.size} berkas untuk antrean cetak massal...",
+                    activeErrorMessage = null,
+                    statusBannerMessage = null,
+                )
+            }
+            val result = DocumentConverterPipeline.importUrisIndividually(
+                context = getApplication(),
+                workspace = workspace,
+                uris = uris,
+                sourceHint = sourceType,
+            )
+            val prefs = _uiState.value.preferences
+            if (result.documents.isNotEmpty()) {
+                batchQueueManager.enqueueDocuments(
+                    documents = result.documents,
+                    defaultPaperSize = prefs.defaultPaperSize,
+                    defaultColorMode = prefs.defaultColorMode,
+                    defaultQuality = prefs.defaultQuality,
+                )
+            }
+            _uiState.update { state ->
+                state.copy(
+                    isConvertingDocument = false,
+                    conversionMessage = "",
+                    pendingBatchNavigationToken = if (openBatchScreen && result.documents.isNotEmpty()) {
+                        System.currentTimeMillis()
+                    } else {
+                        state.pendingBatchNavigationToken
+                    },
+                    activeErrorMessage = if (result.documents.isEmpty() && result.failedMessages.isNotEmpty()) {
+                        result.failedMessages.joinToString("\n")
+                    } else {
+                        null
+                    },
+                    statusBannerMessage = if (result.documents.isNotEmpty() && result.failedMessages.isNotEmpty()) {
+                        "${result.documents.size} berkas masuk antrean; ${result.failedMessages.size} berkas dilewati."
+                    } else {
+                        state.statusBannerMessage
+                    },
+                )
+            }
+            refreshCacheSize()
+        }
+    }
+
+    fun enqueueDocumentToBatch(
+        document: PrintDocument,
+        overrideConfig: PrintConfig? = null,
+    ) {
+        val prefs = _uiState.value.preferences
+        batchQueueManager.enqueueDocuments(
+            documents = listOf(document),
+            defaultPaperSize = prefs.defaultPaperSize,
+            defaultColorMode = prefs.defaultColorMode,
+            defaultQuality = prefs.defaultQuality,
+            overrideConfig = overrideConfig,
+        )
+    }
+
+    fun startBatchPrint() {
+        val activeHw = _uiState.value.selectedHardwarePrinter
+            ?.takeIf { !_uiState.value.preferences.simulationEnabled }
+        if (activeHw != null && activeHw.needsPermission) {
+            requestUsbPermission(activeHw)
+            showStatusBanner("Berikan izin USB pada dialog sistem, lalu tekan Cetak Semua kembali.")
+            return
+        }
+        batchQueueManager.startBatch(
+            printerProfile = _uiState.value.preferences.selectedPrinter,
+            hardwarePrinter = activeHw,
+            onCacheUpdated = ::refreshCacheSize,
+        )
+    }
+
+    fun cancelBatchAll() {
+        batchQueueManager.cancelAll()
+        refreshCacheSize()
+    }
+
+    fun cancelBatchItem(itemId: String) {
+        batchQueueManager.cancelItem(itemId)
+    }
+
+    fun retryBatchItem(itemId: String) {
+        batchQueueManager.retryItem(itemId)
+    }
+
+    fun removeBatchItem(itemId: String) {
+        batchQueueManager.removeItem(itemId)
+        refreshCacheSize()
+    }
+
+    fun moveBatchItem(itemId: String, delta: Int) {
+        batchQueueManager.moveItem(itemId, delta)
+    }
+
+    fun updateBatchItemConfig(itemId: String, transform: (PrintConfig) -> PrintConfig) {
+        batchQueueManager.updateItemConfig(itemId, transform)
+    }
+
+    fun clearBatchFinished() {
+        batchQueueManager.clearFinishedItems()
+        refreshCacheSize()
+    }
+
+    fun markBatchNavigationConsumed() {
+        _uiState.update { it.copy(pendingBatchNavigationToken = 0L) }
     }
 
     fun openDemoDocument(document: PrintDocument) {

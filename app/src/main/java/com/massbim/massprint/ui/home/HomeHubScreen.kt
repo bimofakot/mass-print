@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.PrintDisabled
 import androidx.compose.material.icons.outlined.Science
@@ -106,6 +107,8 @@ fun HomeHubScreen(
     onOpenDeviceUri: (Uri, DocumentSourceType) -> Unit,
     onOpenWebUrl: (String, Boolean) -> Unit,
     onResumeLastDocument: () -> Unit,
+    batchQueueCount: Int = 0,
+    onOpenBatchQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val accessibility = LocalAccessibilityConfig.current
@@ -213,6 +216,21 @@ fun HomeHubScreen(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         showWebUrlDialog = true
+                    },
+                )
+
+                ThumbActionCard(
+                    title = "Cetak Massal (Antrean)",
+                    subtitle = "Gabung beberapa PDF, foto, dan resi lalu cetak berurutan",
+                    badgeText = if (batchQueueCount > 0) "$batchQueueCount antre" else "Multi-File",
+                    icon = Icons.Filled.Queue,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    minHeight = accessibility.minButtonHeight.coerceAtLeast(80.dp),
+                    testTag = "home_batch_print_card",
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onOpenBatchQueue()
                     },
                 )
             }

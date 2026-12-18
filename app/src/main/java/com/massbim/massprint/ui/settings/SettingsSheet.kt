@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -42,7 +41,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -61,6 +59,7 @@ import com.massbim.massprint.core.ui.theme.LocalReduceMotion
 import com.massbim.massprint.core.ui.theme.ThemeMode
 import com.massbim.massprint.core.workspace.AppSettingsState
 import com.massbim.massprint.core.workspace.AppVersionInfo
+import com.massbim.massprint.core.workspace.ChangelogCatalog
 import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PrintColorMode
 import com.massbim.massprint.core.workspace.PrintQuality
@@ -451,7 +450,7 @@ fun SettingsModalSheet(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Rilis Tahap 6: Pengaturan 5 Kelompok, Panduan OEM, Apa yang Baru & Lapor Masalah",
+                            text = ChangelogCatalog.latestRelease.headline,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -459,8 +458,8 @@ fun SettingsModalSheet(
                 }
 
                 SettingsSwitchRow(
-                    title = "Sapa Otomatis Saat Versi Naik",
-                    subtitle = "Tampilkan ringkasan Apa yang Baru 1× setiap kali pembaruan dipasang",
+                    title = "Cek & Sapa Pembaruan Otomatis",
+                    subtitle = "Periksa rilis GitHub di latar belakang & tampilkan Apa yang Baru 1× saat versi naik",
                     checked = preferences.autoCheckUpdatesOnStart,
                     onCheckedChange = onToggleAutoCheckUpdates,
                     testTag = "settings_auto_check_updates_switch",
@@ -493,7 +492,7 @@ fun SettingsModalSheet(
                             .heightIn(min = accessibility.minButtonHeight)
                             .testTag("settings_open_updates_dialog_button"),
                     ) {
-                        Text("Ringkasan")
+                        Text("Cek Update")
                     }
                 }
             }
@@ -642,44 +641,3 @@ private fun SettingsSwitchRow(
     }
 }
 
-@Composable
-fun UpdatesInfoDialog(
-    onOpenChangelog: () -> Unit = {},
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Pembaruan Mass Print v${AppVersionInfo.CURRENT_VERSION_NAME}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Apa yang Baru di Rilis Tahap 6:",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "• Pengaturan 5 Kelompok persisten di filesDir/settings.json (Cetak Bawaan, Driver, Tampilan, Pembaruan, Bantuan)\n" +
-                        "• OemQuirkManager: pintasan OTG OPPO/Vivo/Realme, panduan baterai HyperOS/MIUI Xiaomi, & info jeda USB Samsung\n" +
-                        "• In-App Changelog (Apa yang Baru) dengan gradien Cobalt→Teal & lencana kategori berwarna\n" +
-                        "• Lapor Masalah ke report.massbim.my.id (minimal 10 kata, jeda 60 detik, maks 3 foto <= 500 KB, email fallback) + Crash Recovery",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Tutup")
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onDismiss()
-                    onOpenChangelog()
-                },
-            ) {
-                Text("Buka Apa yang Baru")
-            }
-        },
-    )
-}

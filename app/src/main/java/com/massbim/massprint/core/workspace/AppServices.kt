@@ -25,6 +25,12 @@ object AppServices {
     private var bugReportRepoInstance: com.massbim.massprint.report.BugReportRepository? = null
 
     @Volatile
+    private var batchQueueManagerInstance: com.massbim.massprint.batch.BatchPrintQueueManager? = null
+
+    @Volatile
+    private var appUpdaterInstance: com.massbim.massprint.updater.GitHubAppUpdater? = null
+
+    @Volatile
     private var initialStartupCleanupRan = false
 
     fun workspace(context: Context): DocumentWorkspace {
@@ -86,6 +92,31 @@ object AppServices {
                 driverRepository(context.applicationContext),
             ).also {
                 hardwareManagerInstance = it
+            }
+        }
+    }
+
+    fun batchQueueManager(context: Context): com.massbim.massprint.batch.BatchPrintQueueManager {
+        val appCtx = context.applicationContext
+        return batchQueueManagerInstance ?: synchronized(this) {
+            batchQueueManagerInstance ?: com.massbim.massprint.batch.BatchPrintQueueManager(
+                context = appCtx,
+                workspace = workspace(appCtx),
+                historyRepository = historyRepository(appCtx),
+                hardwareSessionManager = hardwareSessionManager(appCtx),
+            ).also {
+                batchQueueManagerInstance = it
+            }
+        }
+    }
+
+    fun appUpdater(context: Context): com.massbim.massprint.updater.GitHubAppUpdater {
+        val appCtx = context.applicationContext
+        return appUpdaterInstance ?: synchronized(this) {
+            appUpdaterInstance ?: com.massbim.massprint.updater.GitHubAppUpdater(
+                context = appCtx,
+            ).also {
+                appUpdaterInstance = it
             }
         }
     }

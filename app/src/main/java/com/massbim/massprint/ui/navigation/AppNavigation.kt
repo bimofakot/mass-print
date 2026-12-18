@@ -58,6 +58,7 @@ object AppRoutes {
     const val TOOLS = "tools"
     const val HISTORY = "history"
     const val PREVIEW = "preview"
+    const val BATCH_QUEUE = "batch_queue"
     const val STUDIO_KTP = "studio_ktp"
     const val STUDIO_PAS_FOTO = "studio_pas_foto"
     const val STUDIO_RESI = "studio_resi"
@@ -68,6 +69,7 @@ object AppRoutes {
 
     fun isSecondaryRoute(route: String): Boolean {
         return route == PREVIEW ||
+            route == BATCH_QUEUE ||
             route == STUDIO_KTP ||
             route == STUDIO_PAS_FOTO ||
             route == STUDIO_RESI ||

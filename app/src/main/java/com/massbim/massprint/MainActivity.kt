@@ -78,6 +78,7 @@ import com.massbim.massprint.core.workspace.PreviewViewModel
 import com.massbim.massprint.studio.StudioViewModel
 import com.massbim.massprint.ui.changelog.ChangelogGreetingDialog
 import com.massbim.massprint.ui.changelog.ChangelogScreen
+import com.massbim.massprint.ui.batch.BatchQueueScreen
 import com.massbim.massprint.ui.help.HelpAndDiagnosticsScreen
 import com.massbim.massprint.ui.history.PrintHistoryScreen
 import com.massbim.massprint.ui.home.HomeHubScreen
@@ -87,12 +88,13 @@ import com.massbim.massprint.ui.preview.PdfPasswordDialog
 import com.massbim.massprint.ui.preview.PrintPreviewScreen
 import com.massbim.massprint.ui.report.BugReportScreen
 import com.massbim.massprint.ui.settings.SettingsModalSheet
-import com.massbim.massprint.ui.settings.UpdatesInfoDialog
 import com.massbim.massprint.ui.studio.KtpStudioScreen
 import com.massbim.massprint.ui.studio.NozzleStudioScreen
 import com.massbim.massprint.ui.studio.PasFotoStudioScreen
 import com.massbim.massprint.ui.studio.PrintToolsScreen
 import com.massbim.massprint.ui.studio.ResiStudioScreen
+import com.massbim.massprint.ui.updater.AppUpdateModalSheet
+import com.massbim.massprint.updater.AppUpdatePhase
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -165,7 +167,15 @@ class MainActivity : ComponentActivity() {
             DocumentSourceType.DOCUMENT
         }
 
-        if (action == Intent.ACTION_SEND ||
+        if (action == Intent.ACTION_SEND_MULTIPLE && uris.size > 1) {
+            // Multiple shared files enter the sequential Batch Print Queue individually
+            viewModel.enqueueDeviceUrisToBatch(
+                uris = uris,
+                sourceType = sourceHint,
+                openBatchScreen = true,
+            )
+            incoming.action = null
+        } else if (action == Intent.ACTION_SEND ||
             action == Intent.ACTION_SEND_MULTIPLE ||
             action == Intent.ACTION_VIEW
         ) {
@@ -213,6 +223,8 @@ private fun MassPrintAppShell(
     studioViewModel: StudioViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val batchQueueState by viewModel.batchQueueState.collectAsStateWithLifecycle()
+    val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
     val previewState by previewViewModel.uiState.collectAsStateWithLifecycle()
     val studioState by studioViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -225,7 +237,7 @@ private fun MassPrintAppShell(
     val scope = rememberCoroutineScope()
 
     var showSettingsSheet by remember { mutableStateOf(false) }
-    var showUpdatesDialog by remember { mutableStateOf(false) }
+    var showUpdateSheet by remember { mutableStateOf(false) }
     var bugReportPrefillCrash by remember { mutableStateOf(false) }
     var handledPreviewToken by remember { mutableLongStateOf(0L) }
 
@@ -236,6 +248,7 @@ private fun MassPrintAppShell(
     val isSecondaryRoute = AppRoutes.isSecondaryRoute(currentRoute)
     val topBarTitle = when (currentRoute) {
         AppRoutes.PREVIEW -> previewState.activeDocument.title
+        AppRoutes.BATCH_QUEUE -> "Antrean Cetak Massal"
         AppRoutes.STUDIO_KTP -> "Cetak KTP / Kartu"
         AppRoutes.STUDIO_PAS_FOTO -> "Pas Foto Otomatis"
         AppRoutes.STUDIO_RESI -> "Label Resi Marketplace"
@@ -279,6 +292,13 @@ private fun MassPrintAppShell(
             )
             viewModel.markPreviewDispatchConsumed()
             navigateToPreview()
+        }
+    }
+
+    LaunchedEffect(uiState.pendingBatchNavigationToken) {
+        if (uiState.pendingBatchNavigationToken > 0L) {
+            viewModel.markBatchNavigationConsumed()
+            navigateToSecondary(AppRoutes.BATCH_QUEUE)
         }
     }
 
@@ -337,7 +357,10 @@ private fun MassPrintAppShell(
                     onBackClick = { navController.popBackStack() },
                     onUpdatesClick = {
                         viewModel.markUpdateChecked()
-                        showUpdatesDialog = true
+                        if (appUpdateState.phase == AppUpdatePhase.IDLE) {
+                            viewModel.checkForAppUpdates(silentIfOffline = false)
+                        }
+                        showUpdateSheet = true
                     },
                     onSettingsClick = {
                         viewModel.refreshCacheSize()
@@ -418,6 +441,10 @@ private fun MassPrintAppShell(
                             }
                             navigateToPreview()
                         },
+                        batchQueueCount = batchQueueState.queuedCount,
+                        onOpenBatchQueue = {
+                            navigateToSecondary(AppRoutes.BATCH_QUEUE)
+                        },
                     )
                 }
 
@@ -457,6 +484,10 @@ private fun MassPrintAppShell(
                         viewModel = studioViewModel,
                         onGeneratedPdfReady = { doc ->
                             viewModel.openStudioGeneratedDocument(doc)
+                        },
+                        onAddResiToBatch = { doc ->
+                            viewModel.enqueueDocumentToBatch(doc)
+                            navigateToSecondary(AppRoutes.BATCH_QUEUE)
                         },
                     )
                 }
@@ -516,6 +547,10 @@ private fun MassPrintAppShell(
                                 onCacheUpdated = viewModel::refreshCacheSize,
                             )
                         },
+                        batchState = batchQueueState,
+                        onOpenBatchQueue = {
+                            navigateToSecondary(AppRoutes.BATCH_QUEUE)
+                        },
                     )
                 }
 
@@ -569,8 +604,52 @@ private fun MassPrintAppShell(
                             )
                         },
                         onDismissPrintSheet = previewViewModel::dismissPrintJobSheet,
+                        onAddToBatchQueue = {
+                            viewModel.enqueueDocumentToBatch(
+                                document = previewState.activeDocument,
+                                overrideConfig = previewState.printConfig,
+                            )
+                        },
                         autoSmartGuardF4 = uiState.preferences.autoSmartGuardF4,
                         autoKeepScreenOn = uiState.preferences.autoKeepScreenOn,
+                    )
+                }
+
+                composable(AppRoutes.BATCH_QUEUE) {
+                    val activeHw = uiState.selectedHardwarePrinter
+                        ?.takeIf { !uiState.preferences.simulationEnabled }
+                    BatchQueueScreen(
+                        batchState = batchQueueState,
+                        selectedPrinter = uiState.preferences.selectedPrinter,
+                        selectedHardwarePrinter = activeHw,
+                        autoKeepScreenOn = uiState.preferences.autoKeepScreenOn,
+                        onAddDeviceUris = { uris, sourceType ->
+                            viewModel.enqueueDeviceUrisToBatch(
+                                uris = uris,
+                                sourceType = sourceType,
+                                openBatchScreen = false,
+                            )
+                        },
+                        onAddDemoDocument = { doc ->
+                            viewModel.enqueueDocumentToBatch(doc)
+                        },
+                        onStartBatch = viewModel::startBatchPrint,
+                        onCancelAll = viewModel::cancelBatchAll,
+                        onCancelItem = viewModel::cancelBatchItem,
+                        onRetryItem = viewModel::retryBatchItem,
+                        onRemoveItem = viewModel::removeBatchItem,
+                        onMoveItem = viewModel::moveBatchItem,
+                        onUpdateItemConfig = viewModel::updateBatchItemConfig,
+                        onPreviewItem = { item ->
+                            previewViewModel.openDocument(
+                                document = item.document,
+                                selectedPrinter = uiState.preferences.selectedPrinter,
+                                overrideConfig = item.config,
+                                showSkeleton = false,
+                            )
+                            navigateToPreview()
+                        },
+                        onClearFinished = viewModel::clearBatchFinished,
                     )
                 }
 
@@ -713,7 +792,10 @@ private fun MassPrintAppShell(
             },
             onOpenUpdatesInfo = {
                 viewModel.markUpdateChecked()
-                showUpdatesDialog = true
+                if (appUpdateState.phase == AppUpdatePhase.IDLE) {
+                    viewModel.checkForAppUpdates(silentIfOffline = false)
+                }
+                showUpdateSheet = true
             },
             onOpenHelpDiagnostics = {
                 navigateToSecondary(AppRoutes.HELP_DIAGNOSTICS)
@@ -726,13 +808,37 @@ private fun MassPrintAppShell(
         )
     }
 
-    if (showUpdatesDialog) {
-        UpdatesInfoDialog(
+    if (showUpdateSheet) {
+        AppUpdateModalSheet(
+            updateState = appUpdateState,
+            onCheckUpdates = { viewModel.checkForAppUpdates(silentIfOffline = false) },
+            onStartDownloadAndInstall = viewModel::startAppUpdateDownload,
+            onCancelDownload = viewModel::cancelAppUpdateDownload,
+            onOpenInstallPermissionSettings = {
+                runCatching {
+                    context.startActivity(viewModel.buildManageInstallPermissionIntent())
+                }.onFailure {
+                    viewModel.showStatusBanner("Buka Pengaturan perangkat untuk mengizinkan pemasangan aplikasi.")
+                }
+            },
+            onRetryInstall = viewModel::retryAppUpdateInstall,
+            onOpenFallbackInstaller = {
+                val fallback = viewModel.buildFallbackFileProviderIntent()
+                if (fallback != null) {
+                    runCatching { context.startActivity(fallback) }.onFailure {
+                        viewModel.showStatusBanner("Pemasang paket sistem tidak tersedia di perangkat ini.")
+                    }
+                } else {
+                    viewModel.showStatusBanner("Berkas APK unduhan belum siap untuk dipasang.")
+                }
+            },
+            onResumeCheckPermission = viewModel::onResumeCheckInstallPermission,
+            onConsumePendingConfirmIntent = viewModel::consumePendingConfirmIntent,
             onOpenChangelog = {
                 viewModel.acknowledgeChangelogGreeting()
                 navigateToSecondary(AppRoutes.CHANGELOG)
             },
-            onDismiss = { showUpdatesDialog = false },
+            onDismiss = { showUpdateSheet = false },
         )
     }
 
@@ -774,7 +880,7 @@ private fun MassPrintAppShell(
         )
     } else if (uiState.shouldShowChangelogGreeting &&
         uiState.preferences.autoCheckUpdatesOnStart &&
-        !showUpdatesDialog &&
+        !showUpdateSheet &&
         !showSettingsSheet
     ) {
         ChangelogGreetingDialog(

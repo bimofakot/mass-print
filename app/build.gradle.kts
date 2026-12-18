@@ -17,8 +17,8 @@ android {
     applicationId = "com.massbim.massprint"
     minSdk = 26
     targetSdk = 37
-    versionCode = 601
-    versionName = "0.6.1"
+    versionCode = 700
+    versionName = "0.7.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

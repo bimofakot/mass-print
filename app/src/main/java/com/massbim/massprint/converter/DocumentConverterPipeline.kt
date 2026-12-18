@@ -36,7 +36,57 @@ sealed interface ImportOutcome {
     data class Error(val message: String) : ImportOutcome
 }
 
+data class BatchImportResult(
+    val documents: List<PrintDocument>,
+    val failedMessages: List<String> = emptyList(),
+)
+
 object DocumentConverterPipeline {
+
+    suspend fun importUrisIndividually(
+        context: Context,
+        workspace: DocumentWorkspace,
+        uris: List<Uri>,
+        sourceHint: DocumentSourceType,
+    ): BatchImportResult {
+        if (uris.isEmpty()) {
+            return BatchImportResult(emptyList(), listOf("Tidak ada berkas yang dipilih."))
+        }
+        val docs = mutableListOf<PrintDocument>()
+        val errors = mutableListOf<String>()
+        uris.forEachIndexed { index, uri ->
+            val jobId = workspace.newJobId()
+            val copied = try {
+                workspace.copyUriToActiveJob(uri, jobId = jobId, indexHint = index)
+            } catch (e: Exception) {
+                workspace.unprotectJob(jobId)
+                errors.add(e.localizedMessage ?: "Berkas #${index + 1} gagal disalin.")
+                return@forEachIndexed
+            }
+            workspace.protectJob(jobId)
+            when (
+                val outcome = convertCopiedFilesToDocument(
+                    context = context,
+                    workspace = workspace,
+                    jobId = jobId,
+                    files = listOf(copied),
+                    sourceHint = sourceHint,
+                    seedPages = emptyList(),
+                )
+            ) {
+                is ImportOutcome.Success -> docs.add(outcome.document)
+                is ImportOutcome.PasswordRequired -> {
+                    workspace.unprotectJob(jobId)
+                    errors.add("${outcome.displayName}: PDF terkunci sandi — buka satuan di Pratinjau lebih dulu.")
+                }
+                is ImportOutcome.Error -> {
+                    workspace.unprotectJob(jobId)
+                    errors.add("${copied.displayName}: ${outcome.message}")
+                }
+            }
+        }
+        return BatchImportResult(documents = docs, failedMessages = errors)
+    }
 
     suspend fun importUrisToDocument(
         context: Context,

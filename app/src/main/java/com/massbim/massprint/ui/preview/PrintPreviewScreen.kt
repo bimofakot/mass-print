@@ -94,6 +94,7 @@ fun PrintPreviewScreen(
     onContinueDuplexEven: () -> Unit,
     onCancelPrint: () -> Unit,
     onDismissPrintSheet: () -> Unit,
+    onAddToBatchQueue: () -> Unit = {},
     autoSmartGuardF4: Boolean = true,
     autoKeepScreenOn: Boolean = true,
     modifier: Modifier = Modifier,
@@ -230,6 +231,10 @@ fun PrintPreviewScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         triggerPrintJustInTime(true)
                     },
+                    onAddToBatchQueue = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onAddToBatchQueue()
+                    },
                 )
             }
         }
@@ -319,6 +324,10 @@ fun PrintPreviewScreen(
                         onTestPageOne = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             triggerPrintJustInTime(true)
+                        },
+                        onAddToBatchQueue = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onAddToBatchQueue()
                         },
                     )
                 }
@@ -653,6 +662,7 @@ private fun PreviewActionBar(
     onOpenAdvanced: () -> Unit,
     onPrintNow: () -> Unit,
     onTestPageOne: () -> Unit,
+    onAddToBatchQueue: () -> Unit = {},
 ) {
     val accessibility = LocalAccessibilityConfig.current
     var splitMenuExpanded by remember { mutableStateOf(false) }
@@ -741,6 +751,14 @@ private fun PreviewActionBar(
                         onTestPageOne()
                     },
                     modifier = Modifier.testTag("test_page_one_menu_item"),
+                )
+                DropdownMenuItem(
+                    text = { Text("Masukkan ke Antrean Massal") },
+                    onClick = {
+                        splitMenuExpanded = false
+                        onAddToBatchQueue()
+                    },
+                    modifier = Modifier.testTag("add_to_batch_menu_item"),
                 )
             }
         }

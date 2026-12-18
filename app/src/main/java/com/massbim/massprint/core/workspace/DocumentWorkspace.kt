@@ -22,6 +22,7 @@ data class CopiedWorkspaceFile(
 class DocumentWorkspace(private val context: Context) {
 
     private val appContext: Context = context.applicationContext
+    private val protectedJobIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
 
     val activeJobRootDir: File
         get() = File(appContext.cacheDir, ACTIVE_JOB_FOLDER).apply {
@@ -29,6 +30,22 @@ class DocumentWorkspace(private val context: Context) {
         }
 
     fun newJobId(): String = "job_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
+
+    fun protectJob(jobId: String?) {
+        if (!jobId.isNullOrBlank()) {
+            protectedJobIds.add(jobId)
+        }
+    }
+
+    fun unprotectJob(jobId: String?) {
+        if (!jobId.isNullOrBlank()) {
+            protectedJobIds.remove(jobId)
+        }
+    }
+
+    fun clearProtectedJobs() {
+        protectedJobIds.clear()
+    }
 
     fun jobDir(jobId: String): File {
         val dir = File(activeJobRootDir, sanitizeName(jobId))
@@ -89,13 +106,14 @@ class DocumentWorkspace(private val context: Context) {
 
     /**
      * Cleans stale temporary files inside cacheDir/active_job/.
-     * Pass [keepJobId] to preserve only the currently previewed job.
+     * Preserves [keepJobId] and any batch-protected job IDs.
      */
     suspend fun cleanupOldJobs(keepJobId: String? = null) = withContext(Dispatchers.IO) {
         val root = activeJobRootDir
         val children = root.listFiles() ?: return@withContext
+        val keptIds = synchronized(protectedJobIds) { protectedJobIds.toSet() } + setOfNotNull(keepJobId)
         children.forEach { entry ->
-            if (keepJobId != null && entry.name == keepJobId) {
+            if (entry.name in keptIds) {
                 // Clean transient spool files inside active job if any
                 cleanTransientFilesInside(entry)
             } else {
@@ -109,6 +127,7 @@ class DocumentWorkspace(private val context: Context) {
      * Called on app startup, job completion/cancellation (stale artifacts), or manual cleanup.
      */
     suspend fun cleanupAll() = withContext(Dispatchers.IO) {
+        clearProtectedJobs()
         val root = activeJobRootDir
         root.listFiles()?.forEach { it.deleteRecursively() }
     }

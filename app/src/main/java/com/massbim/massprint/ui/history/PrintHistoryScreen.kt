@@ -47,7 +47,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.massbim.massprint.batch.BatchQueueUiState
 import com.massbim.massprint.core.ui.components.WarmEmptyResumeIllustration
+import com.massbim.massprint.core.ui.theme.CrispTeal
 import com.massbim.massprint.core.ui.theme.JetBrainsMonoFontFamily
 import com.massbim.massprint.core.ui.theme.LocalAccessibilityConfig
 import com.massbim.massprint.core.workspace.DocumentSourceType
@@ -73,6 +75,8 @@ fun PrintHistoryScreen(
     onOpenActivePreview: () -> Unit,
     onContinueDuplexEven: () -> Unit,
     onCancelActivePrint: () -> Unit,
+    batchState: BatchQueueUiState = BatchQueueUiState(),
+    onOpenBatchQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val formatter = remember {
@@ -84,7 +88,7 @@ fun PrintHistoryScreen(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        if (history.isEmpty() && !activePrintJob.isActive) {
+        if (history.isEmpty() && !activePrintJob.isActive && batchState.items.isEmpty()) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 520.dp)
@@ -119,6 +123,15 @@ fun PrintHistoryScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (batchState.items.isNotEmpty()) {
+                    item(key = "batch_queue_banner") {
+                        BatchQueueMonitorBannerCard(
+                            batchState = batchState,
+                            onOpenBatchQueue = onOpenBatchQueue,
+                        )
+                    }
+                }
+
                 if (activePrintJob.isActive) {
                     item(key = "active_queue_monitor") {
                         ActiveQueueMonitorCard(
@@ -176,6 +189,66 @@ fun PrintHistoryScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatchQueueMonitorBannerCard(
+    batchState: BatchQueueUiState,
+    onOpenBatchQueue: () -> Unit,
+) {
+    val accessibility = LocalAccessibilityConfig.current
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("history_batch_queue_card"),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        ),
+        border = BorderStroke(1.dp, CrispTeal.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Antrean Cetak Massal",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = if (batchState.isRunning) {
+                            "Sedang mencetak berurutan • ${batchState.completedCount}/${batchState.totalCount} selesai"
+                        } else {
+                            "${batchState.totalCount} berkas di daftar (${batchState.queuedCount} menunggu)"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                FilledTonalButton(
+                    onClick = onOpenBatchQueue,
+                    modifier = Modifier
+                        .heightIn(min = accessibility.minButtonHeight)
+                        .testTag("history_open_batch_button"),
+                ) {
+                    Text("Buka Antrean")
+                }
+            }
+            if (batchState.isRunning) {
+                LinearWavyProgressIndicator(
+                    progress = { batchState.overallProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

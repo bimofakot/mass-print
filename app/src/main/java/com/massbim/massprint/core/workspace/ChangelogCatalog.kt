@@ -43,6 +43,30 @@ object ChangelogCatalog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionCode = 700,
+            versionName = "0.7.0",
+            dateLabel = "18 Desember 2026",
+            headline = "Cetak Massal (Antrean Multi-File) & Auto-Update GitHub Releases",
+            summary = "Rilis Tahap 7 yang menghadirkan antrean cetak massal multi-file berurutan dengan kontrol per item serta pembaruan aplikasi otomatis resmi dari GitHub Releases berverifikasi SHA-256.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Cetak Massal (Batch Queue) & Penerima ACTION_SEND_MULTIPLE",
+                    detail = "Pilih atau bagikan banyak PDF, dokumen Word/Excel, foto, atau label resi sekaligus untuk masuk ke antrean cetak berurutan dengan pengaturan kertas/salinan/warna per item, geser urutan, serta pembatalan per antrean atau seluruh antrean.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Auto-Update In-App Resmi (`GitHubAppUpdater`)",
+                    detail = "Memeriksa rilis terbaru dari GitHub Releases dengan titik indikator Teal di bilah atas, unduhan APK langsung ke cacheDir/updates/ (bebas batas kuota DownloadManager Android 16), pemeriksaan integritas SHA-256, serta pemasangan aman lewat PackageInstaller.Session & FileProvider.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Proteksi Cache Antrean & Monitor Riwayat",
+                    detail = "Berkas dokumen yang masih menunggu di antrean massal dilindungi otomatis agar tidak terhapus oleh pembersihan ruang kerja, disertai spanduk monitor antrean di layar Riwayat serta pintasan tambah antrean di Pratinjau & Studio Resi.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionCode = 601,
             versionName = "0.6.1",
             dateLabel = "17 Desember 2026",

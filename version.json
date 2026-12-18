@@ -1,7 +1,7 @@
 {
-  "versionCode": 601,
-  "versionName": "0.6.1",
-  "changelogId": "Rilis v0.6.1: Penyelarasan package, namespace, dan applicationId ke com.massbim.massprint, integrasi library bersama android-core:v0.1.0 via JitPack, serta pembaruan toolchain ke Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, minSdk 26, dan targetSdk/compileSdk 37.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.6.1.apk",
+  "versionCode": 700,
+  "versionName": "0.7.0",
+  "changelogId": "Rilis v0.7.0: Cetak Massal (Batch Queue) berurutan untuk banyak PDF, foto, dan label resi sekaligus (termasuk ACTION_SEND_MULTIPLE), serta Auto-Update In-App resmi GitHub Releases (GitHubAppUpdater) dengan unduhan progress bar, verifikasi SHA-256, dan PackageInstaller.Session.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.7.0.apk",
   "sha256": ""
 }

@@ -68,6 +68,7 @@ fun ResiStudioScreen(
     studioState: StudioUiState,
     viewModel: StudioViewModel,
     onGeneratedPdfReady: (PrintDocument) -> Unit,
+    onAddResiToBatch: ((PrintDocument) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val accessibility = LocalAccessibilityConfig.current
@@ -342,6 +343,19 @@ fun ResiStudioScreen(
                 Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text("Buat PDF Resi & Pratinjau")
+            }
+
+            if (onAddResiToBatch != null) {
+                OutlinedButton(
+                    onClick = { viewModel.generateResiPdf(onAddResiToBatch) },
+                    enabled = resi.items.isNotEmpty() && !studioState.isGeneratingPdf,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minButtonHeight)
+                        .testTag("resi_add_to_batch_button"),
+                ) {
+                    Text("Tambahkan ke Antrean Cetak Massal")
+                }
             }
         }
     }
