@@ -75,6 +75,7 @@ import com.massbim.massprint.core.workspace.AppVersionInfo
 import com.massbim.massprint.core.workspace.DocumentSourceType
 import com.massbim.massprint.core.workspace.MassPrintViewModel
 import com.massbim.massprint.core.workspace.PreviewViewModel
+import com.massbim.massprint.scanner.ScanViewModel
 import com.massbim.massprint.studio.StudioViewModel
 import com.massbim.massprint.ui.changelog.ChangelogGreetingDialog
 import com.massbim.massprint.ui.changelog.ChangelogScreen
@@ -87,6 +88,7 @@ import com.massbim.massprint.ui.navigation.AppTab
 import com.massbim.massprint.ui.preview.PdfPasswordDialog
 import com.massbim.massprint.ui.preview.PrintPreviewScreen
 import com.massbim.massprint.ui.report.BugReportScreen
+import com.massbim.massprint.ui.scan.ScanTabScreen
 import com.massbim.massprint.ui.settings.SettingsModalSheet
 import com.massbim.massprint.ui.studio.KtpStudioScreen
 import com.massbim.massprint.ui.studio.NozzleStudioScreen
@@ -102,6 +104,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MassPrintViewModel by viewModels()
     private val previewViewModel: PreviewViewModel by viewModels()
     private val studioViewModel: StudioViewModel by viewModels()
+    private val scanViewModel: ScanViewModel by viewModels()
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,6 +140,7 @@ class MainActivity : ComponentActivity() {
                         viewModel = viewModel,
                         previewViewModel = previewViewModel,
                         studioViewModel = studioViewModel,
+                        scanViewModel = scanViewModel,
                     )
                 }
             }
@@ -221,6 +225,7 @@ private fun MassPrintAppShell(
     viewModel: MassPrintViewModel,
     previewViewModel: PreviewViewModel,
     studioViewModel: StudioViewModel,
+    scanViewModel: ScanViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val batchQueueState by viewModel.batchQueueState.collectAsStateWithLifecycle()
@@ -247,6 +252,7 @@ private fun MassPrintAppShell(
 
     val isSecondaryRoute = AppRoutes.isSecondaryRoute(currentRoute)
     val topBarTitle = when (currentRoute) {
+        AppRoutes.SCAN -> "Scan Dokumen"
         AppRoutes.PREVIEW -> previewState.activeDocument.title
         AppRoutes.BATCH_QUEUE -> "Antrean Cetak Massal"
         AppRoutes.STUDIO_KTP -> "Cetak KTP / Kartu"
@@ -551,6 +557,20 @@ private fun MassPrintAppShell(
                         onOpenBatchQueue = {
                             navigateToSecondary(AppRoutes.BATCH_QUEUE)
                         },
+                    )
+                }
+
+                composable(AppRoutes.SCAN) {
+                    ScanTabScreen(
+                        scanViewModel = scanViewModel,
+                        onOpenScannedInPreview = { doc ->
+                            viewModel.openStudioGeneratedDocument(doc)
+                        },
+                        onAddScannedToBatch = { doc ->
+                            viewModel.enqueueDocumentToBatch(doc)
+                            navigateToSecondary(AppRoutes.BATCH_QUEUE)
+                        },
+                        onShowMessage = viewModel::showStatusBanner,
                     )
                 }
 

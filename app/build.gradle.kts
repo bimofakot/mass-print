@@ -17,8 +17,8 @@ android {
     applicationId = "com.massbim.massprint"
     minSdk = 26
     targetSdk = 37
-    versionCode = 700
-    versionName = "0.7.0"
+    versionCode = 800
+    versionName = "0.8.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -117,6 +117,10 @@ dependencies {
   implementation(libs.androidx.graphics.shapes)
   implementation(libs.androidx.exifinterface)
   implementation(libs.androidx.webkit)
+  implementation(libs.androidx.camera.core)
+  implementation(libs.androidx.camera.camera2)
+  implementation(libs.androidx.camera.lifecycle)
+  implementation(libs.androidx.camera.compose)
   implementation(libs.kotlinx.coroutines.android)
 
   testImplementation(libs.junit)

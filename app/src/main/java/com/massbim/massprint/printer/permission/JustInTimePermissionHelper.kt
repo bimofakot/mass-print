@@ -79,6 +79,13 @@ object JustInTimePermissionHelper {
         }
     }
 
+    fun hasCameraPermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun createUsbPermissionPendingIntent(context: Context): PendingIntent {
         val explicitIntent = Intent(ACTION_USB_PERMISSION).apply {
             setPackage(context.packageName)

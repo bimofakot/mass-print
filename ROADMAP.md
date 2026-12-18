@@ -81,7 +81,7 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
   - Antrean cetak massal (*batch* multi-file dari `ACTION_SEND_MULTIPLE` maupun daftar antrean gabungan PDF/foto/resi yang dicetak berurutan dengan kontrol progres & pembatalan per antrean).
   - `GitHubAppUpdater` (fokus distribusi **GitHub Releases**): cek `https://github.com/bimofakot/mass-print/releases/latest/download/version.json`, titik indikator Teal di Top App Bar, `ModalBottomSheet` ramah awam, unduh APK via `HttpURLConnection` ke `cacheDir/updates/` dengan `LinearWavyProgressIndicator` (bebas kuota `DownloadManager` Android 16), verifikasi `SHA-256`, cek `canRequestPackageInstalls()` (`REQUEST_INSTALL_PACKAGES` API 26+), pasang via `PackageInstaller.Session` + Explicit `PendingIntent` + `InstallStatusReceiver` (`exported = false`) + `FileProvider` + pembersihan cache otomatis.
 
-- [ ] **v0.8.0 (`versionCode: 800`) — Aktivasi Tab ke-4 `Scan` & Pemindai Kamera Pure Kotlin (Bebas GMS)**
+- [x] **v0.8.0 (`versionCode: 800`) — Aktivasi Tab ke-4 `Scan` & Pemindai Kamera Pure Kotlin (Bebas GMS)**
   - Aktifkan slot tab **Scan** di `MassPrintScaffold` dengan tetap mempertahankan nama aplikasi **`Mass Print`**.
   - Pemindai kamera dokumen **100% Pure Kotlin, ringan di HP spek rendah, tanpa Google Play Services (GMS-free), dan nol OpenCV/NDK**:
     - Jetpack **CameraX** (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`) dengan izin runtime `CAMERA` *just-in-time*, *tap-to-focus*, dan kontrol *flash/torch*.

@@ -39,13 +39,13 @@ enum class AppTab(
         unselectedIcon = Icons.Outlined.History,
         enabledInCurrentPhase = true,
     ),
-    // Reserved slot for Phase 2 scanner tab
+    // Activated in v0.8.0: pure Kotlin CameraX document scanner
     SCAN(
         route = "scan",
         label = "Scan",
         selectedIcon = Icons.Filled.DocumentScanner,
         unselectedIcon = Icons.Outlined.DocumentScanner,
-        enabledInCurrentPhase = false,
+        enabledInCurrentPhase = true,
     );
 
     companion object {
@@ -57,6 +57,7 @@ object AppRoutes {
     const val HOME = "home"
     const val TOOLS = "tools"
     const val HISTORY = "history"
+    const val SCAN = "scan"
     const val PREVIEW = "preview"
     const val BATCH_QUEUE = "batch_queue"
     const val STUDIO_KTP = "studio_ktp"

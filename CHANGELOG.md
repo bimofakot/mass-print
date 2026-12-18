@@ -7,10 +7,29 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- **`v0.8.0`:** Aktivasi tab ke-4 **Scan** dengan pemindai kamera dokumen **100% Pure Kotlin tanpa Google Play Services** (`CameraX`, koreksi perspektif `Matrix.setPolyToPoly`, *Bradley Adaptive Thresholding*, multi-halaman PDF).
 - **`v0.9.0`:** Penghapusan total Mode Simulasi, desain ulang kartu koneksi universal Beranda/Pemilih Printer/Pratinjau, pembersihan kode mati (*clean code*), dan penyelesaian *warning* Kotlin `2.5.0`.
 - **`v0.10.0`:** Dukungan scanner hardware standar universal (**eSCL / AirScan** via Wi-Fi `_uscan._tcp` & USB IPP-over-USB `Class 7 Protocol 4`) serta alur *Scan-lalu-Cetak*.
 - **`v1.0.0`:** Tuning R8 (`proguard-rules.pro`), audit penuh `AndroidManifest.xml`, dan rilis stabil publik.
+
+---
+
+## [0.8.0] - 2026-12-18
+
+Rilis **Tahap 8** yang mengaktifkan tab ke-4 **Scan** dengan **Pemindai Kamera Dokumen 100% Pure Kotlin**, bebas Google Play Services (**GMS-free**), tanpa OpenCV/NDK, dan ringan di ponsel spek rendah.
+
+### Ditambahkan
+- **Tab Ke-4 `Scan` & Kamera CameraX (`ScanTabScreen` + `ScanViewModel`):**
+  - Mengaktifkan `AppTab.SCAN` pada bilah navigasi bawah & samping adaptif dengan tetap menjaga nama ringkas aplikasi **`Mass Print`**.
+  - Memakai Jetpack **CameraX** (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`) beserta izin runtime `CAMERA` secara *just-in-time* (nol pop-up izin saat startup), dukungan **Tap-to-Focus** (`CameraXViewfinder` + `MutableCoordinateTransformer` + `FocusMeteringAction`), **Lampu Kilat/Torch**, serta jalur alternatif memindai foto dari Galeri (`PickVisualMedia`).
+- **Mesin Deteksi Kertas, Koreksi Perspektif & Filter Dokumen (`ScanDocumentAlgorithms` + `QuadCropEditor`):**
+  - Deteksi batas kertas *real-time* ringan pada `Y-plane` *downscaled* memakai operator gradien **Sobel 3×3**, penyisiran 4 sisi tepi, *Andrew's Monotone Chain Convex Hull*, dan penyederhanaan poligon **Ramer–Douglas–Peucker** menjadi 4 sudut dokumen.
+  - **Editor 4 Titik Sudut Interaktif (`QuadCropEditor`):** Memungkinkan pengguna menggeser sudut secara manual dengan *scrim EvenOdd* dan garis bantu sepertiga, lalu meratakan perspektif secara presisi via `android.graphics.Matrix.setPolyToPoly(..., 4)`.
+  - **Penjernihan O(N) & Rotasi:** Algoritma **Bradley & Roth Integral Image Adaptive Thresholding** berbasis `LongArray`/`IntArray` untuk teks dokumen tajam meski pencahayaan miring/berbayang, dipadukan dengan mode **Warna Cerah** (*Putihkan Latar*), **Abu-Abu**, **Asli**, serta tombol **Putar 90°**.
+- **Ekspor PDF Multi-Halaman (`ScanPdfExporter`):** Menyusun kumpulan halaman hasil pindai (geser urutan, ubah crop/filter ulang, pilih kertas **A4 / F4 / A6**) langsung menjadi berkas PDF lokal via `android.graphics.pdf.PdfDocument` di `DocumentWorkspace` untuk **Buat PDF & Pratinjau Cetak**, **Simpan PDF** (`CreateDocument`), atau **+ Massal** (Batch Queue).
+- **Pengujian Unit & Robolectric (`ScanDocumentTest`):** Verifikasi detektor tepi kertas Sobel + Ramer–Douglas–Peucker, perataan perspektif `Matrix.setPolyToPoly`, ketahanan thresholding Bradley & Roth pada pencahayaan tidak merata, rotasi 90°, penyusunan PDF multi-halaman F4/A4/A6, aktivasi 4 tab navigasi, serta kepatuhan izin kamera *just-in-time*.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.8.0` (`versionCode = 800`) di `app/build.gradle.kts`, `AppVersionInfo`, `ChangelogCatalog`, `version.json`, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -171,7 +190,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.7.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/bimofakot/mass-print/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/bimofakot/mass-print/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/bimofakot/mass-print/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/bimofakot/mass-print/compare/v0.5.0...v0.6.0

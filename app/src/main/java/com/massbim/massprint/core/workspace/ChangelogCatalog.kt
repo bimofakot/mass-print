@@ -43,6 +43,30 @@ object ChangelogCatalog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionCode = 800,
+            versionName = "0.8.0",
+            dateLabel = "18 Desember 2026",
+            headline = "Tab Scan Kamera Pure Kotlin & Koreksi Perspektif Tanpa GMS",
+            summary = "Rilis Tahap 8 yang mengaktifkan tab ke-4 Scan dengan pemindai kamera dokumen 100% Pure Kotlin tanpa Google Play Services, bebas OpenCV/NDK, dan ringan di perangkat spek rendah.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Tab Ke-4 Scan & Kamera CameraX (Just-in-Time CAMERA)",
+                    detail = "Aktif di bilah navigasi bawah & samping dengan pratinjau CameraXViewfinder, tap-to-focus, kontrol lampu kilat, serta pilihan pindai foto dari Galeri apabila akses kamera ditolak.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Deteksi Tepi Sobel + Editor 4 Titik Sudut & Matrix Perspektif",
+                    detail = "Deteksi tepi kertas langsung pada Y-plane downscaled (Sobel + Convex Hull + Ramer–Douglas–Peucker), dilengkapi editor 4 titik sudut manual yang mudah digeser dan perataan perspektif presisi via Matrix.setPolyToPoly.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Penjernih O(N) Bradley-Roth & Ekspor PDF Multi-Halaman",
+                    detail = "Dilengkapi filter Dokumen Tegas B&W (Bradley & Roth Integral Image), Warna Cerah / Putihkan Latar, Abu-Abu, putar 90°, susun ulang banyak halaman, serta ekspor ke PDF siap Pratinjau/Cetak, Simpan PDF, atau Antrean Massal.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionCode = 700,
             versionName = "0.7.0",
             dateLabel = "18 Desember 2026",

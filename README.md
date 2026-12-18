@@ -37,7 +37,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.7.0`):** Versi `0.7.0` menghadirkan **Cetak Massal (Batch Print Queue)** untuk mencetak banyak PDF, dokumen `.docx`/`.xlsx`, foto, dan label resi secara berurutan dari `ACTION_SEND_MULTIPLE` maupun daftar antrean interaktif, serta **Auto-Update In-App Resmi (`GitHubAppUpdater`)** langsung dari GitHub Releases dengan verifikasi **SHA-256** dan `PackageInstaller.Session`—melengkapi **Pengaturan 5 Kelompok**, **OemQuirkManager**, **Driver On-Demand GitHub CDN**, **Menu Cetak Sistem Android (`PrintService`)**, serta **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.8.0`):** Versi `0.8.0` mengaktifkan tab ke-4 **Scan** dengan **Pemindai Kamera Dokumen 100% Pure Kotlin tanpa Google Play Services** (`CameraX`, deteksi tepi Sobel + Ramer–Douglas–Peucker, editor 4 titik sudut manual, `Matrix.setPolyToPoly`, penjernihan $O(N)$ Bradley & Roth Adaptive Thresholding, dan ekspor PDF multi-halaman)—melengkapi **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Pengaturan 5 Kelompok**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, dan **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -57,6 +57,7 @@ Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokume
 - **Mode Ramah Lansia & Tema Adaptif:** Tersedia opsi tipografi lebih besar, tombol berjarak lega, tema Terang/Gelap/Sistem, dan dukungan Dynamic Color Android 12+.
 - **Driver On-Demand & Menu Cetak Sistem (`PrintService`):** Otomatis memeriksa cache offline `filesDir/drivers/` dan mengunduh profil printer terverifikasi **SHA-256** (`< 200 KB`) dari GitHub CDN saat dibutuhkan, serta muncul langsung di dialog **Cetak** sistem Android (WhatsApp, Chrome, Galeri).
 - **Pengaturan 5 Kelompok, Panduan OEM & Apa yang Baru:** Kendali cetak bawaan persisten (`filesDir/settings.json`), pintasan OTG/Baterai per merek HP (`OemQuirkManager`), bantuan 3 langkah berilustrasi Canvas, timeline *In-App Changelog*, serta pelaporan kendala aman ke `report.massbim.my.id` lengkap dengan pemulihan crash.
+- **Pemindai Kamera Dokumen (Tab Scan Pure Kotlin & Bebas GMS):** Pindai berkas fisik langsung lewat **CameraX** (izin `CAMERA` *just-in-time*, *tap-to-focus*, dan lampu kilat) dengan deteksi tepi kertas Sobel, editor 4 titik sudut manual, perataan perspektif `Matrix.setPolyToPoly`, penjernihan teks *Bradley & Roth Integral Thresholding* + *Putihkan Latar*, rotasi 90°, dan ekspor PDF multi-halaman ke Pratinjau atau Antrean Massal.
 - **Cetak Massal (Batch Queue):** Antrean cetak berurutan untuk banyak PDF, dokumen `.docx`/`.xlsx`, foto, dan label resi sekaligus (termasuk dari kiriman `ACTION_SEND_MULTIPLE`), lengkap dengan pengaturan kertas/warna/salinan per item, ubah urutan, progres langsung, dan pembatalan per antrean.
 - **Auto-Update In-App Resmi (GitHub Releases):** Pemeriksaan rilis otomatis dengan titik indikator Teal, unduhan APK terukur ke `cacheDir/updates/`, verifikasi keamanan **SHA-256**, serta pemasangan mulus via `PackageInstaller.Session`.
 - **Riwayat Cetak Persisten & Mode Simulasi:** Mencatat riwayat pencetakan secara lokal di perangkat lengkap dengan **Cetak Ulang** dan profil printer simulasi untuk pengujian kapan saja.
@@ -84,14 +85,14 @@ Arsitektur mesin cetak Mass Print dirancang modular untuk menangani beragam jeni
 
 ```mermaid
 flowchart LR
-    A["Sumber Berkas & Menu Cetak Sistem<br/>(WhatsApp, Chrome, PDF, Foto, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
+    A["Sumber Berkas, Tab Scan Kamera & Menu Sistem<br/>(CameraX, WhatsApp, Chrome, PDF, Foto, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
     B --> C["Mesin Raster & Tata Letak<br/>(Margin, DPI, Strip 256px, Dithering)"]
     C --> D{"Router Protokol &<br/>Driver CDN (SHA-256)"}
 
     D -->|"Simulasi"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
-    D -->|"Aktif v0.7.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
-    D -->|"Aktif v0.7.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
-    D -->|"Aktif v0.7.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
+    D -->|"Aktif v0.8.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
+    D -->|"Aktif v0.8.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
+    D -->|"Aktif v0.8.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
 ```
 
 ---
