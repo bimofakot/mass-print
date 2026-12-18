@@ -81,7 +81,6 @@ import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PrintColorMode
 import com.massbim.massprint.core.workspace.PrintConfig
 import com.massbim.massprint.core.workspace.PrintDocument
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.printer.model.DiscoveredPrinter
 import com.massbim.massprint.printer.permission.JustInTimePermissionHelper
 import kotlin.math.roundToInt
@@ -89,8 +88,8 @@ import kotlin.math.roundToInt
 @Composable
 fun BatchQueueScreen(
     batchState: BatchQueueUiState,
-    selectedPrinter: PrinterProfile,
     selectedHardwarePrinter: DiscoveredPrinter?,
+    onOpenPrinterPicker: () -> Unit = {},
     autoKeepScreenOn: Boolean,
     onAddDeviceUris: (List<Uri>, DocumentSourceType) -> Unit,
     onAddDemoDocument: (PrintDocument) -> Unit,
@@ -126,9 +125,11 @@ fun BatchQueueScreen(
     }
 
     fun triggerBatchStartJustInTime() {
-        if (selectedHardwarePrinter != null &&
-            !selectedHardwarePrinter.isSimulation &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        if (selectedHardwarePrinter == null) {
+            onStartBatch()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !JustInTimePermissionHelper.hasNotificationPermission(context)
         ) {
             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -153,10 +154,8 @@ fun BatchQueueScreen(
         }
     }
 
-    val activePrinterName = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.displayName
-        ?: selectedPrinter.displayName
-    val supportedPapers = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.supportedPapers
-        ?: selectedPrinter.supportedPapers
+    val activePrinterName = selectedHardwarePrinter?.displayName ?: "Belum Tersambung"
+    val supportedPapers = selectedHardwarePrinter?.supportedPapers ?: PaperSize.entries
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -174,7 +173,9 @@ fun BatchQueueScreen(
                 BatchSummaryHeaderCard(
                     batchState = batchState,
                     activePrinterName = activePrinterName,
+                    hasPrinterConnected = selectedHardwarePrinter != null,
                     minButtonHeight = accessibility.minButtonHeight,
+                    onOpenPrinterPicker = onOpenPrinterPicker,
                     onPickMultipleDocs = {
                         multiDocsLauncher.launch(
                             arrayOf(
@@ -273,7 +274,9 @@ fun BatchQueueScreen(
 private fun BatchSummaryHeaderCard(
     batchState: BatchQueueUiState,
     activePrinterName: String,
+    hasPrinterConnected: Boolean,
     minButtonHeight: androidx.compose.ui.unit.Dp,
+    onOpenPrinterPicker: () -> Unit,
     onPickMultipleDocs: () -> Unit,
     onPickMultiplePhotos: () -> Unit,
     onAddDemoSample: () -> Unit,
@@ -306,11 +309,22 @@ private fun BatchSummaryHeaderCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        text = "Printer aktif: $activePrinterName",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    TextButton(
+                        onClick = onOpenPrinterPicker,
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("batch_choose_printer_button"),
+                    ) {
+                        Text(
+                            text = if (hasPrinterConnected) {
+                                "Printer: $activePrinterName (Ganti)"
+                            } else {
+                                "Printer: Belum Tersambung (Ketuk Pilih)"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
                 Surface(
                     shape = RoundedCornerShape(10.dp),

@@ -619,8 +619,8 @@ private fun PaperPageContent(
                         .clip(RoundedCornerShape(4.dp)),
                 )
             } else {
-                // Crisp vector artwork simulation for Demo Photo
-                SimulatedPhotoCanvas(
+                // Crisp vector artwork for Demo Photo
+                DemoPhotoArtworkCanvas(
                     paletteIndex = page.photoPaletteIndex,
                     colorFilter = colorFilter,
                     modifier = Modifier
@@ -709,7 +709,7 @@ private fun PaperPageContent(
 }
 
 @Composable
-private fun SimulatedPhotoCanvas(
+private fun DemoPhotoArtworkCanvas(
     paletteIndex: Int,
     colorFilter: ColorFilter,
     modifier: Modifier = Modifier,

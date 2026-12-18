@@ -2,20 +2,14 @@ package com.massbim.massprint.batch
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
-import com.massbim.massprint.converter.BandedStripRenderer
-import com.massbim.massprint.converter.BitmapStripSource
-import com.massbim.massprint.converter.ImageProcessor
-import com.massbim.massprint.converter.PdfStripSource
 import com.massbim.massprint.core.workspace.DocumentSourceType
 import com.massbim.massprint.core.workspace.DocumentWorkspace
 import com.massbim.massprint.core.workspace.HistoryRepository
-import com.massbim.massprint.core.workspace.PageRenderKind
 import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PrintColorMode
 import com.massbim.massprint.core.workspace.PrintConfig
 import com.massbim.massprint.core.workspace.PrintDocument
 import com.massbim.massprint.core.workspace.PrintQuality
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.printer.model.DiscoveredPrinter
 import com.massbim.massprint.printer.model.HardwarePrintOutcome
 import com.massbim.massprint.printer.transport.HardwareSessionManager
@@ -25,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,9 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
-import java.io.File
-import java.util.Locale
 import java.util.UUID
 
 enum class BatchItemStatus(val label: String) {
@@ -106,7 +96,6 @@ sealed interface BatchExecutionOutcome {
 fun interface BatchItemExecutor {
     suspend fun printItem(
         item: BatchPrintItem,
-        printerProfile: PrinterProfile,
         hardwarePrinter: DiscoveredPrinter?,
         onProgress: (progress: Float, message: String) -> Unit,
     ): BatchExecutionOutcome
@@ -118,10 +107,11 @@ class DefaultBatchItemExecutor(
 
     override suspend fun printItem(
         item: BatchPrintItem,
-        printerProfile: PrinterProfile,
         hardwarePrinter: DiscoveredPrinter?,
         onProgress: (progress: Float, message: String) -> Unit,
     ): BatchExecutionOutcome {
+        val printer = hardwarePrinter
+            ?: return BatchExecutionOutcome.Failed("Printer fisik belum tersambung.")
         val doc = item.document
         val cfg = item.config
         val selectedPages = cfg.resolveSelectedPageNumbers(doc.pageCount)
@@ -129,113 +119,26 @@ class DefaultBatchItemExecutor(
             return BatchExecutionOutcome.Failed("Tidak ada halaman valid pada ${doc.title}.")
         }
 
-        if (hardwarePrinter != null && !hardwarePrinter.isSimulation) {
-            return when (
-                val outcome = hardwareSessionManager.executeHardwarePrint(
-                    printer = hardwarePrinter,
-                    document = doc,
-                    config = cfg,
-                    pagesToPrint = selectedPages,
-                    manageForegroundService = true,
-                ) { stageTitle, detail, progress ->
-                    onProgress(progress.coerceIn(0.05f, 0.96f), "$stageTitle $detail".trim())
-                }
-            ) {
-                is HardwarePrintOutcome.Success -> {
-                    BatchExecutionOutcome.Success(
-                        printerName = hardwarePrinter.displayName,
-                        totalPagesPrinted = selectedPages.size * cfg.copies,
-                        detailMessage = outcome.message,
-                    )
-                }
-                is HardwarePrintOutcome.Cancelled -> BatchExecutionOutcome.Cancelled
-                is HardwarePrintOutcome.HardwareFault -> BatchExecutionOutcome.Failed(outcome.message)
+        return when (
+            val outcome = hardwareSessionManager.executeHardwarePrint(
+                printer = printer,
+                document = doc,
+                config = cfg,
+                pagesToPrint = selectedPages,
+                manageForegroundService = true,
+            ) { stageTitle, detail, progress ->
+                onProgress(progress.coerceIn(0.05f, 0.96f), "$stageTitle $detail".trim())
             }
-        }
-
-        // Simulation path: render 256 px strips using BandedStripRenderer to keep < 15 MB RAM
-        return try {
-            onProgress(0.12f, "Merender pita 256 px (${cfg.paperSize.displayName})...")
-            val peakMb = withContext(Dispatchers.Default) {
-                var peakBytes = 0L
-                val targetWidthPx = when (cfg.quality) {
-                    PrintQuality.INK_SAVER -> 820
-                    PrintQuality.STANDARD -> 1240
-                    PrintQuality.SHARP_PHOTO -> 1654
-                }
-                val total = selectedPages.size.coerceAtLeast(1)
-                selectedPages.forEachIndexed { idx, pageNum ->
-                    if (!isActive) throw CancellationException()
-                    val page = doc.pages.getOrNull(pageNum - 1)
-                    if (page != null && page.sourceFilePath != null) {
-                        val file = File(page.sourceFilePath)
-                        if (file.exists()) {
-                            when (page.renderKind) {
-                                PageRenderKind.PDF_FILE -> {
-                                    PdfStripSource.openForStripRendering(
-                                        file = file,
-                                        pageIndex = page.sourcePageIndex,
-                                        password = page.pdfPassword,
-                                    )?.use { src ->
-                                        val ratio = src.pageHeightPt.toFloat() / src.pageWidthPt.coerceAtLeast(1).toFloat()
-                                        val targetH = (targetWidthPx * ratio).toInt().coerceAtLeast(256)
-                                        val stats = BandedStripRenderer.renderPageInStrips(
-                                            source = src,
-                                            targetWidthPx = targetWidthPx,
-                                            targetHeightPx = targetH,
-                                            colorMode = cfg.colorMode,
-                                            filter = cfg.filter,
-                                        ) {}
-                                        if (stats.peakStripBytes > peakBytes) peakBytes = stats.peakStripBytes
-                                    }
-                                }
-                                PageRenderKind.IMAGE_FILE -> {
-                                    val decoded = ImageProcessor.decodeSampledAndOriented(file, maxDimensionPx = targetWidthPx)
-                                    if (decoded != null) {
-                                        try {
-                                            BitmapStripSource(decoded.bitmap).use { src ->
-                                                val ratio = decoded.bitmap.height.toFloat() / decoded.bitmap.width.coerceAtLeast(1).toFloat()
-                                                val targetH = (targetWidthPx * ratio).toInt().coerceAtLeast(256)
-                                                val stats = BandedStripRenderer.renderPageInStrips(
-                                                    source = src,
-                                                    targetWidthPx = targetWidthPx,
-                                                    targetHeightPx = targetH,
-                                                    colorMode = cfg.colorMode,
-                                                    filter = cfg.filter,
-                                                ) {}
-                                                if (stats.peakStripBytes > peakBytes) peakBytes = stats.peakStripBytes
-                                            }
-                                        } finally {
-                                            if (!decoded.bitmap.isRecycled) decoded.bitmap.recycle()
-                                        }
-                                    }
-                                }
-                                PageRenderKind.DEMO_VECTOR -> Unit
-                            }
-                        }
-                    }
-                    yield()
-                    val p = 0.15f + (0.45f * (idx + 1).toFloat() / total.toFloat())
-                    onProgress(p, "Menyiapkan halaman $pageNum/${doc.pageCount}...")
-                }
-                if (peakBytes > 0L) peakBytes / (1024f * 1024f) else 1.1f
+        ) {
+            is HardwarePrintOutcome.Success -> {
+                BatchExecutionOutcome.Success(
+                    printerName = printer.displayName,
+                    totalPagesPrinted = selectedPages.size * cfg.copies,
+                    detailMessage = outcome.message,
+                )
             }
-
-            val peakText = String.format(Locale.forLanguageTag("id-ID"), "%.1f MB", peakMb)
-            onProgress(0.75f, "Mengirim ke ${printerProfile.displayName} (Strip $peakText)...")
-            delay(320)
-            onProgress(0.95f, "Menyelesaikan cetakan...")
-            delay(220)
-
-            BatchExecutionOutcome.Success(
-                printerName = printerProfile.displayName,
-                totalPagesPrinted = selectedPages.size * cfg.copies,
-                detailMessage = "Selesai disimulasikan • Puncak strip $peakText",
-            )
-        } catch (_: CancellationException) {
-            BatchExecutionOutcome.Cancelled
-        } catch (t: Throwable) {
-            BatchExecutionOutcome.Failed(t.message ?: "Gagal mencetak ${doc.title}.")
+            is HardwarePrintOutcome.Cancelled -> BatchExecutionOutcome.Cancelled
+            is HardwarePrintOutcome.HardwareFault -> BatchExecutionOutcome.Failed(outcome.message)
         }
     }
 }
@@ -440,11 +343,16 @@ class BatchPrintQueueManager(
     }
 
     fun startBatch(
-        printerProfile: PrinterProfile,
         hardwarePrinter: DiscoveredPrinter?,
         onCacheUpdated: () -> Unit = {},
     ) {
         if (_uiState.value.isRunning) return
+        if (hardwarePrinter == null) {
+            _uiState.update {
+                it.copy(lastBannerMessage = "Hubungkan printer USB, Bluetooth, atau Wi-Fi terlebih dahulu.")
+            }
+            return
+        }
         if (_uiState.value.queuedCount == 0) {
             _uiState.update {
                 it.copy(lastBannerMessage = "Tambahkan atau ulangi berkas yang berstatus Menunggu terlebih dahulu.")
@@ -452,8 +360,7 @@ class BatchPrintQueueManager(
             return
         }
 
-        val printerLabel = hardwarePrinter?.takeIf { !it.isSimulation }?.displayName
-            ?: printerProfile.displayName
+        val printerLabel = hardwarePrinter.displayName
 
         cancelAllRequested = false
         cancelledByUserItemId = null
@@ -490,7 +397,7 @@ class BatchPrintQueueManager(
                         )
                     }
 
-                    val outcome = runSingleItem(nextItem, printerProfile, hardwarePrinter)
+                    val outcome = runSingleItem(nextItem, hardwarePrinter)
                     val wasCancelledIndividually = cancelledByUserItemId == nextItem.id
                     cancelledByUserItemId = null
 
@@ -617,7 +524,6 @@ class BatchPrintQueueManager(
 
     private suspend fun runSingleItem(
         item: BatchPrintItem,
-        printerProfile: PrinterProfile,
         hardwarePrinter: DiscoveredPrinter?,
     ): BatchExecutionOutcome = coroutineScope {
         var result: BatchExecutionOutcome = BatchExecutionOutcome.Cancelled
@@ -625,7 +531,6 @@ class BatchPrintQueueManager(
             result = try {
                 executor.printItem(
                     item = item,
-                    printerProfile = printerProfile,
                     hardwarePrinter = hardwarePrinter,
                 ) { progress, message ->
                     _uiState.update { state ->

@@ -182,7 +182,7 @@ object DemoDocuments {
                     subtitle = "Lanjutan dari $cleanHost",
                     bodyLines = listOf(
                         "Tautan referensi dan catatan kaki halaman web disusun rapi di halaman kedua.",
-                        "Diambil oleh Mass Print Web Capture (Mode Simulasi).",
+                        "Diambil oleh Mass Print Web Capture (Mode Reader Bersih).",
                     ),
                 ),
             ),
@@ -196,7 +196,7 @@ object DemoDocuments {
     ): PrintDocument {
         val resolver = context.contentResolver
         var fileName = if (sourceType == DocumentSourceType.PHOTO) "Foto Pilihan" else "Dokumen Pilihan"
-        runCatching {
+        try {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -205,12 +205,12 @@ object DemoDocuments {
                     }
                 }
             }
-        }
+        } catch (_: Throwable) {}
 
         var isTallF4 = false
         var resolutionText = "Berkas lokal perangkat"
         if (sourceType == DocumentSourceType.PHOTO) {
-            runCatching {
+            try {
                 val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 resolver.openInputStream(uri)?.use { stream ->
                     BitmapFactory.decodeStream(stream, null, opts)
@@ -220,7 +220,7 @@ object DemoDocuments {
                     isTallF4 = ratio > 1.48f
                     resolutionText = "Resolusi asli ${opts.outWidth} × ${opts.outHeight} px"
                 }
-            }
+            } catch (_: Throwable) {}
         } else {
             isTallF4 = fileName.contains("f4", ignoreCase = true) ||
                 fileName.contains("folio", ignoreCase = true)

@@ -173,7 +173,7 @@ object WebPageConverter {
 
         val result = withContext(Dispatchers.Main) {
             // Must be called BEFORE creating any WebView instance
-            runCatching { WebView.enableSlowWholeDocumentDraw() }
+            try { WebView.enableSlowWholeDocumentDraw() } catch (_: Throwable) {}
 
             val webView = runCatching { WebView(context.applicationContext) }.getOrElse { err ->
                 return@withContext null to (err.localizedMessage ?: "Gagal menginisialisasi WebView.")
@@ -244,10 +244,10 @@ object WebPageConverter {
                 }
                 outputPdfFile to null
             } finally {
-                runCatching {
+                try {
                     webView.stopLoading()
                     webView.destroy()
-                }
+                } catch (_: Throwable) {}
             }
         }
 

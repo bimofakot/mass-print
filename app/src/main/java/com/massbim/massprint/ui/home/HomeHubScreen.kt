@@ -4,13 +4,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,21 +26,23 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Queue
+import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.PrintDisabled
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,8 +57,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
@@ -72,9 +70,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,25 +79,16 @@ import com.massbim.massprint.core.workspace.DemoDocuments
 import com.massbim.massprint.core.workspace.DocumentSourceType
 import com.massbim.massprint.core.workspace.MassPrintUiState
 import com.massbim.massprint.core.workspace.PrintDocument
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.printer.model.DiscoveredPrinter
-import com.massbim.massprint.printer.model.PrinterTransport
-import com.massbim.massprint.ui.printer.HardwarePrinterPickerSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeHubScreen(
     uiState: MassPrintUiState,
     scrollState: androidx.compose.foundation.ScrollState,
-    onToggleSimulation: (Boolean) -> Unit,
-    onSelectPrinter: (PrinterProfile) -> Unit,
-    onRefreshUsbPrinters: () -> Unit,
-    onRequestUsbPermission: (DiscoveredPrinter) -> Unit,
-    onLoadBondedBluetooth: () -> Unit,
-    onScanBluetooth: () -> Unit,
-    onScanWifi: (Boolean) -> Unit,
-    onAddManualWifi: (String, Int, String?) -> Unit,
-    onSelectHardwarePrinter: (DiscoveredPrinter) -> Unit,
+    onOpenPrinterPicker: () -> Unit,
+    onDisconnectHardwarePrinter: () -> Unit,
+    onOpenConnectionGuide: () -> Unit,
     onOpenDemoDocument: (PrintDocument) -> Unit,
     onOpenDeviceUri: (Uri, DocumentSourceType) -> Unit,
     onOpenWebUrl: (String, Boolean) -> Unit,
@@ -117,7 +103,6 @@ fun HomeHubScreen(
     var showDocumentPickerSheet by remember { mutableStateOf(false) }
     var showPhotoPickerSheet by remember { mutableStateOf(false) }
     var showWebUrlDialog by remember { mutableStateOf(false) }
-    var showPrinterPickerSheet by remember { mutableStateOf(false) }
 
     // Zero-permission Photo Picker & Storage Access Framework launchers
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -148,22 +133,22 @@ fun HomeHubScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SmartPrinterStatusCard(
-                simulationEnabled = uiState.preferences.simulationEnabled,
-                selectedPrinter = uiState.preferences.selectedPrinter,
+            UniversalPrinterConnectionCard(
                 selectedHardwarePrinter = uiState.selectedHardwarePrinter,
                 usbFoundCount = uiState.hardwareDiscovery.usbPrinters.size,
+                bluetoothFoundCount = uiState.hardwareDiscovery.bluetoothPrinters.size,
+                wifiFoundCount = uiState.hardwareDiscovery.wifiPrinters.size,
                 onOpenHardwarePicker = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showPrinterPickerSheet = true
+                    onOpenPrinterPicker()
                 },
-                onToggleSimulation = { enabled ->
+                onDisconnectPrinter = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggleSimulation(enabled)
+                    onDisconnectHardwarePrinter()
                 },
-                onSelectPrinter = { printer ->
+                onOpenConnectionGuide = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelectPrinter(printer)
+                    onOpenConnectionGuide()
                 },
             )
 
@@ -320,58 +305,40 @@ fun HomeHubScreen(
             },
         )
     }
-
-    if (showPrinterPickerSheet) {
-        HardwarePrinterPickerSheet(
-            discoveryState = uiState.hardwareDiscovery,
-            driverSyncState = uiState.driverSyncState,
-            selectedHardwarePrinter = uiState.selectedHardwarePrinter,
-            simulationEnabled = uiState.preferences.simulationEnabled,
-            selectedSimulationProfile = uiState.preferences.selectedPrinter,
-            onRefreshUsb = onRefreshUsbPrinters,
-            onRequestUsbPermission = onRequestUsbPermission,
-            onLoadBondedBluetooth = onLoadBondedBluetooth,
-            onScanBluetooth = onScanBluetooth,
-            onScanWifi = onScanWifi,
-            onAddManualWifi = onAddManualWifi,
-            onSelectHardwarePrinter = onSelectHardwarePrinter,
-            onSelectSimulationPrinter = onSelectPrinter,
-            onDismiss = { showPrinterPickerSheet = false },
-        )
-    }
 }
 
 @Composable
-private fun SmartPrinterStatusCard(
-    simulationEnabled: Boolean,
-    selectedPrinter: PrinterProfile,
+private fun UniversalPrinterConnectionCard(
     selectedHardwarePrinter: DiscoveredPrinter?,
     usbFoundCount: Int,
+    bluetoothFoundCount: Int,
+    wifiFoundCount: Int,
     onOpenHardwarePicker: () -> Unit,
-    onToggleSimulation: (Boolean) -> Unit,
-    onSelectPrinter: (PrinterProfile) -> Unit,
+    onDisconnectPrinter: () -> Unit,
+    onOpenConnectionGuide: () -> Unit,
 ) {
-    val hasRealPrinter = selectedHardwarePrinter != null && !simulationEnabled
-    val isReady = hasRealPrinter || simulationEnabled
+    val isConnected = selectedHardwarePrinter != null
     val accessibility = LocalAccessibilityConfig.current
-    val containerColor = if (isReady) {
-        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+    val containerColor = if (isConnected) {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f)
     } else {
-        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+        MaterialTheme.colorScheme.surfaceContainerHigh
     }
-    val accentColor = if (isReady) {
+    val accentColor = if (isConnected) {
         MaterialTheme.colorScheme.secondary
     } else {
-        MaterialTheme.colorScheme.tertiary
+        MaterialTheme.colorScheme.primary
     }
-    val contentColor = if (isReady) {
+    val contentColor = if (isConnected) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
-        MaterialTheme.colorScheme.onTertiaryContainer
+        MaterialTheme.colorScheme.onSurface
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("universal_printer_connection_card"),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
@@ -392,10 +359,10 @@ private fun SmartPrinterStatusCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = accentColor.copy(alpha = 0.18f),
+                        color = accentColor.copy(alpha = 0.16f),
                     ) {
                         Icon(
-                            imageVector = if (isReady) {
+                            imageVector = if (isConnected) {
                                 Icons.Filled.Print
                             } else {
                                 Icons.Outlined.PrintDisabled
@@ -405,24 +372,18 @@ private fun SmartPrinterStatusCard(
                             modifier = Modifier.padding(10.dp),
                         )
                     }
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = when {
-                                hasRealPrinter -> selectedHardwarePrinter.displayName
-                                simulationEnabled -> selectedPrinter.displayName
-                                else -> "Printer Belum Terhubung"
-                            },
+                            text = selectedHardwarePrinter?.displayName ?: "Siap Mencetak — Hubungkan Printer",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = contentColor,
                         )
                         Text(
-                            text = when {
-                                hasRealPrinter -> selectedHardwarePrinter.capabilitiesSummary
-                                simulationEnabled -> selectedPrinter.capabilitiesSummary
-                                usbFoundCount > 0 -> "$usbFoundCount printer USB terdeteksi • Ketuk Pilih Printer"
-                                else -> "Pilih printer USB, Bluetooth, Wi-Fi, atau aktifkan Simulasi"
-                            },
+                            text = selectedHardwarePrinter?.let { printer ->
+                                val driverNote = printer.driverSourceLabel?.let { " • $it" }.orEmpty()
+                                "${printer.capabilitiesSummary}$driverNote"
+                            } ?: "Pratinjau kertas & filter tetap aktif kapan saja. Sambungkan USB OTG, Bluetooth, atau Wi-Fi saat siap mencetak.",
                             style = MaterialTheme.typography.bodySmall,
                             color = contentColor.copy(alpha = 0.85f),
                         )
@@ -430,119 +391,190 @@ private fun SmartPrinterStatusCard(
                 }
             }
 
-            Button(
-                onClick = onOpenHardwarePicker,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = accessibility.minButtonHeight)
-                    .testTag("open_hardware_printer_picker_button"),
-            ) {
-                Icon(Icons.Filled.Print, contentDescription = null)
-                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                Text(
-                    if (hasRealPrinter) {
-                        "Ganti Printer (${selectedHardwarePrinter.transport.label})"
-                    } else {
-                        "Pilih Printer Fisik (USB • Bluetooth • Wi-Fi)"
-                    },
-                )
-            }
+            if (selectedHardwarePrinter == null) {
+                // 3 Quick Connection Status Chips (USB OTG, Bluetooth, Wi-Fi)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ConnectionStatusChip(
+                        icon = Icons.Filled.Usb,
+                        label = if (usbFoundCount > 0) "USB OTG ($usbFoundCount Terdeteksi)" else "USB OTG",
+                        highlighted = usbFoundCount > 0,
+                        testTag = "home_chip_usb_status",
+                        onClick = onOpenHardwarePicker,
+                    )
+                    ConnectionStatusChip(
+                        icon = Icons.Filled.Bluetooth,
+                        label = if (bluetoothFoundCount > 0) "Bluetooth ($bluetoothFoundCount)" else "Bluetooth",
+                        highlighted = bluetoothFoundCount > 0,
+                        testTag = "home_chip_bluetooth_status",
+                        onClick = onOpenHardwarePicker,
+                    )
+                    ConnectionStatusChip(
+                        icon = Icons.Filled.Wifi,
+                        label = if (wifiFoundCount > 0) "Wi-Fi ($wifiFoundCount)" else "Wi-Fi IPP",
+                        highlighted = wifiFoundCount > 0,
+                        testTag = "home_chip_wifi_status",
+                        onClick = onOpenHardwarePicker,
+                    )
+                }
 
-            // Toggle Mode Simulasi Printer
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = accessibility.minButtonHeight)
-                        .clickable { onToggleSimulation(!simulationEnabled) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .testTag("home_simulation_toggle"),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f),
+                    Button(
+                        onClick = onOpenHardwarePicker,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                            .testTag("open_hardware_printer_picker_button"),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Science,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                        Icon(Icons.Filled.Print, contentDescription = null)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text(
+                            text = "Cari & Hubungkan Printer",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        Column {
-                            Text(
-                                text = "Mode Simulasi Printer",
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            Text(
-                                text = if (simulationEnabled) "Aktif • Siap simulasi" else "Nonaktif",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
-                    Switch(
-                        checked = simulationEnabled,
-                        onCheckedChange = onToggleSimulation,
-                    )
-                }
-            }
-
-            // Multi-Printer Switcher
-            AnimatedVisibility(visible = simulationEnabled) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Pilih Profil Printer Simulasi",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = contentColor.copy(alpha = 0.9f),
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    OutlinedButton(
+                        onClick = onOpenConnectionGuide,
+                        modifier = Modifier
+                            .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                            .testTag("home_connection_guide_button"),
                     ) {
-                        val printers = PrinterProfile.entries
-                        printers.forEachIndexed { index, profile ->
-                            val selected = selectedPrinter == profile
-                            ToggleButton(
-                                checked = selected,
-                                onCheckedChange = { onSelectPrinter(profile) },
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = accessibility.minButtonHeight)
-                                    .semantics { role = Role.RadioButton }
-                                    .testTag("printer_switch_${profile.id}"),
-                            ) {
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Filled.CheckCircle,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(ToggleButtonDefaults.IconSize),
-                                    )
-                                    Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-                                }
-                                Text(
-                                    text = if (profile == PrinterProfile.EPSON_L350_SIM) {
-                                        "Epson L350"
-                                    } else {
-                                        "Thermal 58mm"
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text("Panduan")
+                    }
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                    ) {
+                        Text(
+                            text = "${selectedHardwarePrinter.transport.label} • ${selectedHardwarePrinter.protocolFamily.label}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                    if (selectedHardwarePrinter.needsPermission) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                        ) {
+                            Text(
+                                text = "Perlu Izin USB",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = onOpenHardwarePicker,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                            .testTag("open_hardware_printer_picker_button"),
+                    ) {
+                        Icon(Icons.Filled.Print, contentDescription = null)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text("Ganti Printer", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = onDisconnectPrinter,
+                        modifier = Modifier
+                            .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                            .testTag("disconnect_printer_button"),
+                    ) {
+                        Icon(Icons.Filled.LinkOff, contentDescription = null)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text("Putuskan")
+                    }
+                }
+
+                TextButton(
+                    onClick = onOpenConnectionGuide,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                        .testTag("home_connection_guide_button"),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text("Panduan Sambung Printer")
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionStatusChip(
+    icon: ImageVector,
+    label: String,
+    highlighted: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (highlighted) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag(testTag),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (highlighted) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
+            )
         }
     }
 }

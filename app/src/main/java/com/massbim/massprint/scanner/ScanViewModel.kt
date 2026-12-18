@@ -342,7 +342,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelCropAndReturn() {
         val edit = _uiState.value.pendingEdit
         if (edit?.editingPageId == null && edit != null && _uiState.value.scannedPages.none { it.rawFilePath == edit.rawFilePath }) {
-            runCatching { File(edit.rawFilePath).delete() }
+            try { File(edit.rawFilePath).delete() } catch (_: Throwable) {}
         }
         _uiState.update { state ->
             state.copy(
@@ -418,7 +418,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                 val updatedPages = if (edit.editingPageId != null) {
                     state.scannedPages.map { old ->
                         if (old.id == edit.editingPageId) {
-                            runCatching { File(old.processedFilePath).delete() }
+                            try { File(old.processedFilePath).delete() } catch (_: Throwable) {}
                             savedItem
                         } else {
                             old
@@ -475,10 +475,10 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removePage(pageId: String) {
         val removed = _uiState.value.scannedPages.firstOrNull { it.id == pageId } ?: return
-        runCatching { File(removed.processedFilePath).delete() }
+        try { File(removed.processedFilePath).delete() } catch (_: Throwable) {}
         val remaining = _uiState.value.scannedPages.filterNot { it.id == pageId }
         if (remaining.none { it.rawFilePath == removed.rawFilePath }) {
-            runCatching { File(removed.rawFilePath).delete() }
+            try { File(removed.rawFilePath).delete() } catch (_: Throwable) {}
         }
         _uiState.update { state ->
             state.copy(

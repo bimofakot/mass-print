@@ -1,7 +1,7 @@
 {
-  "versionCode": 800,
-  "versionName": "0.8.0",
-  "changelogId": "Rilis v0.8.0: Aktivasi tab ke-4 Scan dengan pemindai kamera dokumen 100% Pure Kotlin tanpa Google Play Services (CameraX, deteksi tepi Sobel + editor 4 titik sudut, Matrix.setPolyToPoly, Bradley-Roth Adaptive Thresholding, dan ekspor PDF multi-halaman).",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.8.0.apk",
+  "versionCode": 900,
+  "versionName": "0.9.0",
+  "changelogId": "Rilis v0.9.0: Kartu koneksi printer universal Material 3 di Beranda, pratinjau bebas semua ukuran kertas tanpa printer terhubung, serta penghapusan total Mode Simulasi dan pembersihan kode mati (zero compiler warnings).",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.9.0.apk",
   "sha256": ""
 }

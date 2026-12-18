@@ -48,7 +48,7 @@ class InstallStatusReceiver : BroadcastReceiver() {
                 )
                 if (confirmIntent != null) {
                     confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { context.startActivity(confirmIntent) }
+                    try { context.startActivity(confirmIntent) } catch (_: Throwable) {}
                     UpdaterInstallBus.emit(PackageInstallEvent.PendingUserAction(confirmIntent))
                 } else {
                     UpdaterInstallBus.emit(

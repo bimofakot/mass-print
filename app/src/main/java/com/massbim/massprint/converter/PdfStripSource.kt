@@ -65,13 +65,13 @@ class PdfStripSource private constructor(
     }
 
     override fun close() {
-        runCatching { standardRenderer?.close() }
-        runCatching {
+        try { standardRenderer?.close() } catch (_: Throwable) {}
+        try {
             if (preVRenderer != null && isPreVPdfExtensionAvailable()) {
                 closePreVRenderer(preVRenderer)
             }
-        }
-        runCatching { pfd.close() }
+        } catch (_: Throwable) {}
+        try { pfd.close() } catch (_: Throwable) {}
     }
 
     @RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
@@ -161,7 +161,7 @@ class PdfStripSource private constructor(
                     e.localizedMessage ?: "Berkas PDF rusak atau tidak dapat dibaca.",
                 )
             } finally {
-                runCatching { pfd?.close() }
+                try { pfd?.close() } catch (_: Throwable) {}
             }
         }
 
@@ -200,7 +200,7 @@ class PdfStripSource private constructor(
                     }
                 }
             } catch (t: Throwable) {
-                runCatching { pfd.close() }
+                try { pfd.close() } catch (_: Throwable) {}
                 null
             }
         }

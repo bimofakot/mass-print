@@ -299,7 +299,7 @@ fun BugReportScreen(
             OutlinedTextField(
                 state = descriptionState,
                 label = { Text("Ceritakan kendala atau saran Anda") },
-                placeholder = { Text("Contoh: Saat mencetak surat F4 ke Epson L350 lewat kabel OTG, hasil halaman 2 terpotong...") },
+                placeholder = { Text("Contoh: Saat mencetak surat F4 lewat kabel OTG atau Wi-Fi, hasil halaman 2 terpotong...") },
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 8),
                 modifier = Modifier
                     .fillMaxWidth()

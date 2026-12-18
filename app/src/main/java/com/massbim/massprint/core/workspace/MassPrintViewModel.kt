@@ -293,16 +293,8 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun toggleSimulationMode(enabled: Boolean) {
-        if (enabled) {
-            hardwareManager.selectHardwarePrinter(null)
-        }
-        updatePreferences { it.copy(simulationEnabled = enabled) }
-    }
-
-    fun selectPrinterProfile(profile: PrinterProfile) {
+    fun disconnectHardwarePrinter() {
         hardwareManager.selectHardwarePrinter(null)
-        updatePreferences { it.copy(selectedPrinter = profile, simulationEnabled = true) }
     }
 
     fun refreshUsbPrinters() {
@@ -331,7 +323,6 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun addManualWifiPrinter(host: String, port: Int = 631, name: String? = null) {
         val printer = hardwareManager.addManualWifiPrinter(host, port, name)
-        updatePreferences { it.copy(simulationEnabled = false) }
         val allowCdn = _uiState.value.preferences.autoDownloadDriverCdn
         viewModelScope.launch {
             hardwareManager.resolveAndSelectHardwarePrinter(printer, allowNetwork = allowCdn)
@@ -340,17 +331,14 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun selectHardwarePrinter(printer: DiscoveredPrinter, forceDriverRefresh: Boolean = false) {
         hardwareManager.selectHardwarePrinter(printer)
-        if (!printer.isUnsupportedGdi) {
-            updatePreferences { it.copy(simulationEnabled = false) }
-            if (!printer.needsPermission) {
-                val allowCdn = _uiState.value.preferences.autoDownloadDriverCdn
-                viewModelScope.launch {
-                    hardwareManager.resolveAndSelectHardwarePrinter(
-                        printer = printer,
-                        forceRefresh = forceDriverRefresh,
-                        allowNetwork = allowCdn,
-                    )
-                }
+        if (!printer.isUnsupportedGdi && !printer.needsPermission) {
+            val allowCdn = _uiState.value.preferences.autoDownloadDriverCdn
+            viewModelScope.launch {
+                hardwareManager.resolveAndSelectHardwarePrinter(
+                    printer = printer,
+                    forceRefresh = forceDriverRefresh,
+                    allowNetwork = allowCdn,
+                )
             }
         }
     }
@@ -464,14 +452,16 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun startBatchPrint() {
         val activeHw = _uiState.value.selectedHardwarePrinter
-            ?.takeIf { !_uiState.value.preferences.simulationEnabled }
-        if (activeHw != null && activeHw.needsPermission) {
+        if (activeHw == null) {
+            showStatusBanner("Hubungkan printer USB, Bluetooth, atau Wi-Fi terlebih dahulu untuk mencetak antrean.")
+            return
+        }
+        if (activeHw.needsPermission) {
             requestUsbPermission(activeHw)
             showStatusBanner("Berikan izin USB pada dialog sistem, lalu tekan Cetak Semua kembali.")
             return
         }
         batchQueueManager.startBatch(
-            printerProfile = _uiState.value.preferences.selectedPrinter,
             hardwarePrinter = activeHw,
             onCacheUpdated = ::refreshCacheSize,
         )
@@ -531,9 +521,10 @@ class MassPrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun openStudioGeneratedDocument(document: PrintDocument) {
+        val activePrinter = _uiState.value.selectedHardwarePrinter
         val defaultConfig = PrintConfig(
             paperSize = document.nativePaperSize,
-            colorMode = if (_uiState.value.preferences.selectedPrinter == PrinterProfile.THERMAL_58_SIM) {
+            colorMode = if (activePrinter?.isThermal == true) {
                 PrintColorMode.MONOCHROME
             } else {
                 PrintColorMode.COLOR

@@ -96,7 +96,7 @@ fun AppUpdateModalSheet(
 
     LaunchedEffect(updateState.pendingConfirmIntent) {
         val intent = updateState.pendingConfirmIntent ?: return@LaunchedEffect
-        runCatching { context.startActivity(intent) }
+        try { context.startActivity(intent) } catch (_: Throwable) {}
         onConsumePendingConfirmIntent()
     }
 
@@ -262,9 +262,10 @@ fun AppUpdateModalSheet(
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
-                            if (!remote?.changelogId.isNullOrBlank()) {
+                            val changelog = remote?.changelogId
+                            if (!changelog.isNullOrBlank()) {
                                 Text(
-                                    text = remote!!.changelogId,
+                                    text = changelog,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
@@ -523,7 +524,7 @@ fun AppUpdateModalSheet(
                                     Intent.ACTION_VIEW,
                                     Uri.parse("${AppVersionInfo.GITHUB_REPO_URL}/releases/latest"),
                                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                runCatching { context.startActivity(browserIntent) }
+                                try { context.startActivity(browserIntent) } catch (_: Throwable) {}
                             },
                             modifier = Modifier
                                 .weight(1f)

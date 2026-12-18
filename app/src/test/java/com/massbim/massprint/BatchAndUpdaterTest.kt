@@ -16,7 +16,9 @@ import com.massbim.massprint.core.workspace.HistoryRepository
 import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PrintColorMode
 import com.massbim.massprint.core.workspace.PrintDocument
-import com.massbim.massprint.core.workspace.PrinterProfile
+import com.massbim.massprint.printer.model.DiscoveredPrinter
+import com.massbim.massprint.printer.model.PrinterProtocolFamily
+import com.massbim.massprint.printer.model.PrinterTransport
 import com.massbim.massprint.updater.ApkInstallerDelegate
 import com.massbim.massprint.updater.AppUpdatePhase
 import com.massbim.massprint.updater.GitHubAppUpdater
@@ -58,13 +60,13 @@ class BatchAndUpdaterTest {
 
         try {
             val executedIds = mutableListOf<String>()
-            val executor = BatchItemExecutor { item, _, _, onProgress ->
+            val executor = BatchItemExecutor { item, _, onProgress ->
                 executedIds.add(item.document.id)
                 onProgress(0.4f, "Merender strip")
                 delay(15)
                 onProgress(0.9f, "Mengirim ke printer")
                 BatchExecutionOutcome.Success(
-                    printerName = "Epson L350 Simulasi",
+                    printerName = "Printer Inkjet USB",
                     totalPagesPrinted = item.document.pageCount * item.config.copies,
                     detailMessage = "Selesai",
                 )
@@ -103,8 +105,7 @@ class BatchAndUpdaterTest {
             manager.updateItemConfig(added[0].id) { it.copy(copies = 2, colorMode = PrintColorMode.MONOCHROME) }
 
             manager.startBatch(
-                printerProfile = PrinterProfile.EPSON_L350_SIM,
-                hardwarePrinter = null,
+                hardwarePrinter = sampleHardwarePrinter(),
             )
 
             withTimeout(5_000) {
@@ -136,7 +137,7 @@ class BatchAndUpdaterTest {
             val firstStarted = CompletableDeferred<Unit>()
             val holdFirstItem = CompletableDeferred<Unit>()
 
-            val executor = BatchItemExecutor { item, _, _, onProgress ->
+            val executor = BatchItemExecutor { item, _, onProgress ->
                 if (item.document.id == DemoDocuments.invoiceA4.id) {
                     onProgress(0.3f, "Mencetak dokumen 1")
                     firstStarted.complete(Unit)
@@ -148,7 +149,7 @@ class BatchAndUpdaterTest {
                 }
                 onProgress(0.8f, "Mencetak dokumen 2")
                 BatchExecutionOutcome.Success(
-                    printerName = "Epson L350 Simulasi",
+                    printerName = "Printer Inkjet USB",
                     totalPagesPrinted = item.document.pageCount,
                     detailMessage = "Selesai item 2",
                 )
@@ -162,7 +163,7 @@ class BatchAndUpdaterTest {
             )
 
             val items = manager.enqueueDocuments(listOf(DemoDocuments.invoiceA4, DemoDocuments.foto4x6))
-            manager.startBatch(PrinterProfile.EPSON_L350_SIM, hardwarePrinter = null)
+            manager.startBatch(hardwarePrinter = sampleHardwarePrinter())
 
             withTimeout(5_000) { firstStarted.await() }
             // Cancel only the active PRINTING item -> item 2 must still complete
@@ -208,7 +209,7 @@ class BatchAndUpdaterTest {
 
             val started = CompletableDeferred<Unit>()
             val gate = CompletableDeferred<Unit>()
-            val executor = BatchItemExecutor { _, _, _, _ ->
+            val executor = BatchItemExecutor { _, _, _ ->
                 started.complete(Unit)
                 gate.await()
                 BatchExecutionOutcome.Success("Sim", 1, "OK")
@@ -227,7 +228,7 @@ class BatchAndUpdaterTest {
             assertTrue(protectedFile.exists())
             assertFalse(unprotectedFile.exists())
 
-            manager.startBatch(PrinterProfile.EPSON_L350_SIM, hardwarePrinter = null)
+            manager.startBatch(hardwarePrinter = sampleHardwarePrinter())
             withTimeout(5_000) { started.await() }
             manager.cancelAll()
 
@@ -249,20 +250,59 @@ class BatchAndUpdaterTest {
     }
 
     @Test
+    fun batchQueueRejectsStartWhenNoHardwarePrinterConnected() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val tempRoot = File(context.cacheDir, "batch_no_printer_${System.nanoTime()}").apply { mkdirs() }
+        val workspace = DocumentWorkspace(context)
+        val historyRepo = HistoryRepository(filesDir = tempRoot, legacyPrefs = null)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        try {
+            val manager = BatchPrintQueueManager(
+                workspace = workspace,
+                historyRepository = historyRepo,
+                executor = BatchItemExecutor { _, _, _ ->
+                    BatchExecutionOutcome.Success("Should not run", 1, "Nope")
+                },
+                scope = scope,
+            )
+            manager.enqueueDocuments(listOf(DemoDocuments.invoiceA4))
+            manager.startBatch(hardwarePrinter = null)
+
+            assertFalse(manager.uiState.value.isRunning)
+            assertTrue(manager.uiState.value.lastBannerMessage.orEmpty().contains("Hubungkan printer"))
+            assertEquals(BatchItemStatus.QUEUED, manager.uiState.value.items.first().status)
+        } finally {
+            scope.cancel()
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    private fun sampleHardwarePrinter(): DiscoveredPrinter = DiscoveredPrinter(
+        id = "usb:1208:2201:test",
+        displayName = "Printer Inkjet USB",
+        transport = PrinterTransport.USB_OTG,
+        protocolFamily = PrinterProtocolFamily.EPSON_ESCP2,
+        capabilitiesSummary = "USB OTG Test",
+        supportedPapers = listOf(PaperSize.A4, PaperSize.F4, PaperSize.A6),
+        defaultPaper = PaperSize.A4,
+    )
+
+    @Test
     fun parseVersionJsonAcceptsHttpsAndRejectsInsecureOrMalformedPayloads() {
         val validJson = """
             {
-              "versionCode": 800,
-              "versionName": "0.8.0",
-              "changelogId": "Pemindai Kamera",
-              "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.8.0.apk",
+              "versionCode": 900,
+              "versionName": "0.9.0",
+              "changelogId": "Koneksi Printer Universal",
+              "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.9.0.apk",
               "sha256": "${"a".repeat(64)}"
             }
         """.trimIndent()
         val parsed = GitHubAppUpdater.parseVersionJson(validJson)
         assertNotNull(parsed)
-        assertEquals(800, parsed?.versionCode)
-        assertEquals("0.8.0", parsed?.versionName)
+        assertEquals(900, parsed?.versionCode)
+        assertEquals("0.9.0", parsed?.versionName)
 
         val httpUrlJson = validJson.replace("https://", "http://")
         assertNull(GitHubAppUpdater.parseVersionJson(httpUrlJson))

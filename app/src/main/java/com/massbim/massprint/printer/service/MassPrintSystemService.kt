@@ -10,7 +10,6 @@ import android.print.PrinterInfo
 import android.printservice.PrintJob
 import android.printservice.PrintService
 import android.printservice.PrinterDiscoverySession
-import com.massbim.massprint.converter.BandedStripRenderer
 import com.massbim.massprint.converter.PdfInspectResult
 import com.massbim.massprint.converter.PdfStripSource
 import com.massbim.massprint.core.workspace.AppServices
@@ -22,7 +21,6 @@ import com.massbim.massprint.core.workspace.PrintConfig
 import com.massbim.massprint.core.workspace.PrintDocument
 import com.massbim.massprint.core.workspace.PrintPage
 import com.massbim.massprint.core.workspace.PrintQuality
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.printer.driver.DriverProfile
 import com.massbim.massprint.printer.model.DiscoveredPrinter
 import com.massbim.massprint.printer.model.HardwarePrintOutcome
@@ -42,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
- * Android System PrintService (BIND_PRINT_SERVICE) that exposes active USB/Bluetooth/Wi-Fi/Sim
+ * Android System PrintService (BIND_PRINT_SERVICE) that exposes active USB/Bluetooth/Wi-Fi
  * printers to the Android system Print menu (WhatsApp, Chrome, Gallery, Drive).
  *
  * All print execution runs strictly inside MassPrintSystemService's own coroutine scope
@@ -97,13 +95,15 @@ class MassPrintSystemService : PrintService() {
         val appCtx = applicationContext
         val hardwareManager = AppServices.hardwareSessionManager(appCtx)
         val historyRepository = AppServices.historyRepository(appCtx)
-        val prefsRepository = AppServices.preferencesRepository(appCtx)
         val workspace = AppServices.workspace(appCtx)
 
         val printerId = printJob.info.printerId
         val targetPrinter = resolvePrinterById(printerId)
             ?: hardwareManager.selectedHardwarePrinter.value
-            ?: DiscoveredPrinter.fromSimulation(prefsRepository.loadPreferences().selectedPrinter)
+        if (targetPrinter == null) {
+            printJob.fail("Belum ada printer fisik tersambung. Buka Mass Print lalu pilih printer USB, Bluetooth, atau Wi-Fi.")
+            return
+        }
 
         if (targetPrinter.isUnsupportedGdi) {
             printJob.fail(
@@ -157,7 +157,7 @@ class MassPrintSystemService : PrintService() {
                 return
             }
 
-            val docTitle = printJob.info.label?.takeIf { it.isNotBlank() } ?: "Dokumen Sistem"
+            val docTitle = printJob.info.label.takeIf { it.isNotBlank() } ?: "Dokumen Sistem"
             val pages = pdfSuccess.pages.mapIndexed { idx, meta ->
                 PrintPage(
                     pageNumber = idx + 1,
@@ -192,81 +192,42 @@ class MassPrintSystemService : PrintService() {
                 totalPages = document.pageCount,
             )
 
-            if (targetPrinter.isSimulation) {
-                // Verify 256px banded strip pipeline cleanly even for simulation target
-                withContext(Dispatchers.Default) {
-                    pagesToPrint.forEachIndexed { idx, pageNum ->
-                        val page = document.pages.getOrNull(pageNum - 1) ?: return@forEachIndexed
-                        PdfStripSource.openForStripRendering(
-                            file = copiedPdfFile,
-                            pageIndex = page.sourcePageIndex,
-                        )?.use { src ->
-                            val ratio = src.pageHeightPt.toFloat() / src.pageWidthPt.coerceAtLeast(1).toFloat()
-                            val targetH = (1240 * ratio).roundToInt().coerceAtLeast(256)
-                            BandedStripRenderer.renderPageInStripsSuspend(
-                                source = src,
-                                targetWidthPx = 1240,
-                                targetHeightPx = targetH,
-                                colorMode = config.colorMode,
-                                filter = config.filter,
-                            ) {}
-                        }
-                        val progress = 0.2f + (0.75f * (idx + 1).toFloat() / pagesToPrint.size.coerceAtLeast(1))
-                        withContext(Dispatchers.Main.immediate) {
-                            printJob.setProgress(progress.coerceIn(0.05f, 0.95f))
-                        }
+            // Execute hardware print inside MassPrintSystemService's own coroutine scope
+            // with manageForegroundService = false to avoid ForegroundServiceStartNotAllowedException.
+            val outcome = hardwareManager.executeHardwarePrint(
+                printer = targetPrinter,
+                document = document,
+                config = config,
+                pagesToPrint = pagesToPrint,
+                manageForegroundService = false,
+            ) { _, _, progress ->
+                serviceScope.launch {
+                    if (printJob.isStarted) {
+                        printJob.setProgress(progress.coerceIn(0.05f, 0.98f))
                     }
                 }
-                withContext(Dispatchers.IO) {
-                    historyRepository.recordCompletedPrint(
-                        document = document,
-                        printerName = "${targetPrinter.displayName} (Sistem)",
-                        config = config,
-                        copies = config.copies,
-                        totalPagesPrinted = pagesToPrint.size * config.copies,
-                        wasDuplex = false,
-                    )
-                }
-                printJob.setProgress(1f)
-                printJob.complete()
-            } else {
-                // Execute hardware print inside MassPrintSystemService's own coroutine scope
-                // with manageForegroundService = false to avoid ForegroundServiceStartNotAllowedException.
-                val outcome = hardwareManager.executeHardwarePrint(
-                    printer = targetPrinter,
-                    document = document,
-                    config = config,
-                    pagesToPrint = pagesToPrint,
-                    manageForegroundService = false,
-                ) { _, _, progress ->
-                    serviceScope.launch {
-                        if (printJob.isStarted) {
-                            printJob.setProgress(progress.coerceIn(0.05f, 0.98f))
-                        }
-                    }
-                }
+            }
 
-                when (outcome) {
-                    is HardwarePrintOutcome.Success -> {
-                        withContext(Dispatchers.IO) {
-                            historyRepository.recordCompletedPrint(
-                                document = document,
-                                printerName = "${targetPrinter.displayName} (Sistem)",
-                                config = config,
-                                copies = config.copies,
-                                totalPagesPrinted = pagesToPrint.size * config.copies,
-                                wasDuplex = false,
-                            )
-                        }
-                        printJob.setProgress(1f)
-                        printJob.complete()
+            when (outcome) {
+                is HardwarePrintOutcome.Success -> {
+                    withContext(Dispatchers.IO) {
+                        historyRepository.recordCompletedPrint(
+                            document = document,
+                            printerName = "${targetPrinter.displayName} (Sistem)",
+                            config = config,
+                            copies = config.copies,
+                            totalPagesPrinted = pagesToPrint.size * config.copies,
+                            wasDuplex = false,
+                        )
                     }
-                    is HardwarePrintOutcome.HardwareFault -> {
-                        printJob.fail(outcome.message)
-                    }
-                    is HardwarePrintOutcome.Cancelled -> {
-                        printJob.cancel()
-                    }
+                    printJob.setProgress(1f)
+                    printJob.complete()
+                }
+                is HardwarePrintOutcome.HardwareFault -> {
+                    printJob.fail(outcome.message)
+                }
+                is HardwarePrintOutcome.Cancelled -> {
+                    printJob.cancel()
                 }
             }
         } catch (_: CancellationException) {
@@ -288,18 +249,11 @@ class MassPrintSystemService : PrintService() {
 
     private fun resolvePrinterById(printerId: PrinterId?): DiscoveredPrinter? {
         if (printerId == null) return null
-        publishedPrinters[printerId]?.let { return it }
-        val localId = printerId.localId
-        if (localId.startsWith("sim:")) {
-            val profileId = localId.removePrefix("sim:")
-            return DiscoveredPrinter.fromSimulation(PrinterProfile.fromId(profileId))
-        }
-        return null
+        return publishedPrinters[printerId]
     }
 
     private fun collectPublishablePrinters(): List<DiscoveredPrinter> {
         val hardwareManager = AppServices.hardwareSessionManager(applicationContext)
-        val prefs = AppServices.preferencesRepository(applicationContext).loadPreferences()
         val result = linkedMapOf<String, DiscoveredPrinter>()
 
         hardwareManager.refreshUsbPrinters().forEach { result[it.id] = it }
@@ -310,11 +264,6 @@ class MassPrintSystemService : PrintService() {
 
         hardwareManager.discoveryState.value.wifiPrinters.forEach { result[it.id] = it }
         hardwareManager.selectedHardwarePrinter.value?.let { result[it.id] = it }
-
-        if (prefs.simulationEnabled || result.isEmpty()) {
-            val sim = DiscoveredPrinter.fromSimulation(prefs.selectedPrinter)
-            result[sim.id] = sim
-        }
 
         return result.values.toList()
     }

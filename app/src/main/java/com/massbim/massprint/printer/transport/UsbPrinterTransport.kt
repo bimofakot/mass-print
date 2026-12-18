@@ -157,8 +157,8 @@ class UsbPrinterTransport(private val context: Context) {
         } catch (_: Throwable) {
             null
         } finally {
-            runCatching { conn.releaseInterface(printerInterface) }
-            runCatching { conn.close() }
+            try { conn.releaseInterface(printerInterface) } catch (_: Throwable) {}
+            try { conn.close() } catch (_: Throwable) {}
         }
     }
 
@@ -222,8 +222,8 @@ class UsbPrinterTransport(private val context: Context) {
         }
 
         override fun close() {
-            runCatching { connection.releaseInterface(printerInterface) }
-            runCatching { connection.close() }
+            try { connection.releaseInterface(printerInterface) } catch (_: Throwable) {}
+            try { connection.close() } catch (_: Throwable) {}
         }
     }
 

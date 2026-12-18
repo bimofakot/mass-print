@@ -237,11 +237,7 @@ fun SettingsModalSheet(
                 tag = "settings_group_printer_driver",
             ) {
                 Text(
-                    text = if (preferences.simulationEnabled) {
-                        "Mode Aktif: Simulasi (${preferences.selectedPrinter.displayName}) • $cachedDriverCount profil driver tersimpan offline"
-                    } else {
-                        "Mode Aktif: Printer Fisik / Sistem • $cachedDriverCount profil driver tersimpan offline"
-                    },
+                    text = "$cachedDriverCount profil driver tersimpan offline • Mendukung USB OTG, Bluetooth & Wi-Fi IPP",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

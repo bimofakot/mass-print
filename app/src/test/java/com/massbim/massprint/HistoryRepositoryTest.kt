@@ -78,7 +78,7 @@ class HistoryRepositoryTest {
 
             val saved = repo1.recordCompletedPrint(
                 document = doc,
-                printerName = "Epson L350 (Simulasi)",
+                printerName = "Printer Inkjet USB",
                 config = config,
                 copies = 3,
                 totalPagesPrinted = 3,

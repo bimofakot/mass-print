@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.massbim.massprint.converter.ImportOutcome
 import com.massbim.massprint.core.workspace.AppServices
 import com.massbim.massprint.core.workspace.PrintDocument
-import com.massbim.massprint.core.workspace.PrinterProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -320,7 +319,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun generateNozzlePdf(
-        printer: PrinterProfile,
+        printerName: String = "Printer Umum (CMYK / Mono)",
         onReady: (PrintDocument) -> Unit,
     ) {
         val nozzle = _uiState.value.nozzle
@@ -336,7 +335,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 workspace = workspace,
                 mode = nozzle.mode,
                 includeAlignmentGrid = nozzle.includeAlignmentGrid,
-                printerName = printer.displayName,
+                printerName = printerName,
             )
             handlePdfOutcome(outcome, onReady)
         }

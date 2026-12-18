@@ -89,7 +89,7 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
     - Penjernih dokumen **$O(N)$ Bradley & Roth Integral Image Adaptive Thresholding** (`IntArray`/`LongArray`) + mode warna cerah / *Putihkan Latar* (`ImageProcessor`) + rotasi 90°.
     - Penggabungan hasil scan multi-halaman menjadi PDF lokal via `PdfDocument` langsung ke `DocumentWorkspace` untuk pratinjau, simpan, atau cetak.
 
-- [ ] **v0.9.0 (`versionCode: 900`) — Penghapusan Mode Simulasi, Desain UI/UX Koneksi Universal & *Clean Code***
+- [x] **v0.9.0 (`versionCode: 900`) — Penghapusan Mode Simulasi, Desain UI/UX Koneksi Universal & *Clean Code***
   - **Hapus Total Mode Simulasi:** Hilangkan `PrinterProfile` simulasi (`EPSON_L350_SIM`, `THERMAL_58_SIM`) dan sakelar simulasi dari Beranda, `HardwarePrinterPickerSheet`, `PrintPreviewScreen`, `SettingsSheet`, `MassPrintSystemService`, dan seluruh teks contoh yang terpatok pada 1 model printer.
   - **UI/UX Baru Kartu Koneksi Universal (Material 3):**
     - Beranda menampilkan **Empty State koneksi universal** (*"Siap Mencetak — Hubungkan Printer"*), 3 chip status cepat (`USB OTG`, `Bluetooth`, `Wi-Fi`), tombol utama **"Cari & Hubungkan Printer"**, dan pintasan **"Panduan Sambung"**.

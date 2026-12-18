@@ -17,8 +17,11 @@ import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PreviewViewModel
 import com.massbim.massprint.core.workspace.PrintColorMode
 import com.massbim.massprint.core.workspace.PrintQuality
-import com.massbim.massprint.core.workspace.PrinterProfile
+import com.massbim.massprint.core.workspace.PrintStage
 import com.massbim.massprint.core.workspace.VisualFilterConfig
+import com.massbim.massprint.printer.model.DiscoveredPrinter
+import com.massbim.massprint.printer.model.PrinterProtocolFamily
+import com.massbim.massprint.printer.model.PrinterTransport
 import com.massbim.massprint.studio.KtpArrangement
 import com.massbim.massprint.studio.NozzleTestMode
 import com.massbim.massprint.studio.PasFotoSize
@@ -342,8 +345,33 @@ class MassPrintRobolectricTest {
         assertEquals(2.15f, restored.zoomScale, 0.01f)
         assertTrue(restored.showAdvancedSheet)
 
-        // Test printer paper sync helper
-        vm2.syncPrinterDefaultPaper(PrinterProfile.THERMAL_58_SIM)
+        // Test hardware printer paper & thermal monochrome sync helper
+        val thermalPrinter = DiscoveredPrinter(
+            id = "bt_spp:00:11:22:33:44:55",
+            displayName = "Thermal 58mm Test",
+            transport = PrinterTransport.BLUETOOTH_SPP,
+            protocolFamily = PrinterProtocolFamily.ESCPOS_THERMAL,
+            capabilitiesSummary = "Bluetooth SPP 58mm",
+            supportedPapers = listOf(PaperSize.THERMAL_58),
+            defaultPaper = PaperSize.THERMAL_58,
+            thermalDotsWidth = 384,
+        )
+        vm2.syncHardwarePrinterPaper(thermalPrinter)
         assertEquals(PaperSize.THERMAL_58, vm2.uiState.value.printConfig.paperSize)
+        assertEquals(PrintColorMode.MONOCHROME, vm2.uiState.value.printConfig.colorMode)
+    }
+
+    @Test
+    fun previewAllowsFreePaperTestingOfflineAndFailsCleanlyWithoutPrinter() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = PreviewViewModel(app, SavedStateHandle())
+
+        for (paper in PaperSize.entries) {
+            vm.updateConfig { it.copy(paperSize = paper) }
+            assertEquals(paper, vm.uiState.value.printConfig.paperSize)
+        }
+
+        vm.startPrint(testPageOneOnly = false, hardwarePrinter = null)
+        assertEquals(PrintStage.ERROR, vm.uiState.value.printJob.stage)
     }
 }

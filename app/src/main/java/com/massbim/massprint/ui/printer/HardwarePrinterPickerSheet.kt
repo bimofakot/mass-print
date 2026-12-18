@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,11 +27,11 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,11 +64,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.massbim.massprint.core.ui.theme.LocalAccessibilityConfig
 import com.massbim.massprint.core.ui.theme.WarmPaperAmber
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.printer.driver.DriverProfileRepository
 import com.massbim.massprint.printer.driver.DriverSyncState
 import com.massbim.massprint.printer.model.DiscoveredPrinter
@@ -83,8 +81,6 @@ fun HardwarePrinterPickerSheet(
     discoveryState: HardwareDiscoveryState,
     driverSyncState: DriverSyncState,
     selectedHardwarePrinter: DiscoveredPrinter?,
-    simulationEnabled: Boolean,
-    selectedSimulationProfile: PrinterProfile,
     onRefreshUsb: () -> Unit,
     onRequestUsbPermission: (DiscoveredPrinter) -> Unit,
     onLoadBondedBluetooth: () -> Unit,
@@ -92,7 +88,7 @@ fun HardwarePrinterPickerSheet(
     onScanWifi: (preferSystemPicker: Boolean) -> Unit,
     onAddManualWifi: (host: String, port: Int, name: String?) -> Unit,
     onSelectHardwarePrinter: (DiscoveredPrinter) -> Unit,
-    onSelectSimulationPrinter: (PrinterProfile) -> Unit,
+    onDisconnectPrinter: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -267,7 +263,7 @@ fun HardwarePrinterPickerSheet(
                 discoveryState.usbPrinters.forEach { printer ->
                     HardwarePrinterItemCard(
                         printer = printer,
-                        selected = !simulationEnabled && selectedHardwarePrinter?.id == printer.id,
+                        selected = selectedHardwarePrinter?.id == printer.id,
                         onClick = {
                             if (printer.needsPermission) {
                                 onRequestUsbPermission(printer)
@@ -335,7 +331,7 @@ fun HardwarePrinterPickerSheet(
                 discoveryState.bluetoothPrinters.forEach { printer ->
                     HardwarePrinterItemCard(
                         printer = printer,
-                        selected = !simulationEnabled && selectedHardwarePrinter?.id == printer.id,
+                        selected = selectedHardwarePrinter?.id == printer.id,
                         onClick = {
                             onSelectHardwarePrinter(printer)
                             onDismiss()
@@ -404,7 +400,7 @@ fun HardwarePrinterPickerSheet(
             discoveryState.wifiPrinters.forEach { printer ->
                 HardwarePrinterItemCard(
                     printer = printer,
-                    selected = !simulationEnabled && selectedHardwarePrinter?.id == printer.id,
+                    selected = selectedHardwarePrinter?.id == printer.id,
                     onClick = {
                         onSelectHardwarePrinter(printer)
                         onDismiss()
@@ -414,45 +410,20 @@ fun HardwarePrinterPickerSheet(
 
             HorizontalDivider()
 
-            // 4. Mode Simulasi fallback
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(Icons.Outlined.Science, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-                Text(
-                    text = "Printer Simulasi (Uji Coba Tanpa Perangkat)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PrinterProfile.entries.forEach { simProfile ->
-                    val isSelected = simulationEnabled && selectedSimulationProfile == simProfile
-                    OutlinedButton(
-                        onClick = {
-                            onSelectSimulationPrinter(simProfile)
-                            onDismiss()
-                        },
-                        border = if (isSelected) {
-                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                        } else {
-                            ButtonDefaults.outlinedButtonBorder(true)
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = accessibility.minButtonHeight)
-                            .testTag("select_sim_${simProfile.id}"),
-                    ) {
-                        Text(
-                            text = if (simProfile == PrinterProfile.EPSON_L350_SIM) "Epson L350 (Sim)" else "Thermal 58 (Sim)",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+            if (selectedHardwarePrinter != null) {
+                OutlinedButton(
+                    onClick = {
+                        onDisconnectPrinter()
+                        onDismiss()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minButtonHeight.coerceAtLeast(48.dp))
+                        .testTag("picker_disconnect_printer_button"),
+                ) {
+                    Icon(Icons.Filled.LinkOff, contentDescription = null)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text("Putuskan Printer (${selectedHardwarePrinter.displayName})")
                 }
             }
 
@@ -514,7 +485,7 @@ fun HardwarePrinterPickerSheet(
                     diagnosticsNotes = diagnosticsText,
                 )
                 runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
                 }.onFailure {
                     permissionNotice = "Tidak dapat membuka browser. Gunakan Salin Diagnostik lalu kirim ke bimo@massbim.my.id."
                 }

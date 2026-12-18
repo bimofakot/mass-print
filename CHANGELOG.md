@@ -7,9 +7,32 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- **`v0.9.0`:** Penghapusan total Mode Simulasi, desain ulang kartu koneksi universal Beranda/Pemilih Printer/Pratinjau, pembersihan kode mati (*clean code*), dan penyelesaian *warning* Kotlin `2.5.0`.
 - **`v0.10.0`:** Dukungan scanner hardware standar universal (**eSCL / AirScan** via Wi-Fi `_uscan._tcp` & USB IPP-over-USB `Class 7 Protocol 4`) serta alur *Scan-lalu-Cetak*.
 - **`v1.0.0`:** Tuning R8 (`proguard-rules.pro`), audit penuh `AndroidManifest.xml`, dan rilis stabil publik.
+
+---
+
+## [0.9.0] - 2026-12-18
+
+Rilis **Tahap 9** yang menghapus total Mode Simulasi, menghadirkan **Kartu Koneksi Printer Universal (Material 3)**, membuka pratinjau tata letak seluruh kertas secara bebas tanpa printer terhubung, serta menuntaskan pembersihan *dead code* dan peringatan kompilasi Kotlin `2.5.0`.
+
+### Ditambahkan
+- **Kartu Koneksi Universal (`UniversalPrinterConnectionCard` di `HomeHubScreen`):**
+  - **Empty State koneksi universal** (*"Siap Mencetak — Hubungkan Printer"*) dengan tiga chip status cepat (`USB OTG`, `Bluetooth`, `Wi-Fi`), tombol utama **"Cari & Hubungkan Printer"** menuju pemilih terpusat `HardwarePrinterPickerSheet`, serta pintasan **"Panduan"** ke layar Bantuan & Diagnostik.
+  - **Connected State** menampilkan nama printer aktif, lencana transport & keluarga protokol, chip ukuran kertas bawaan, serta tombol **"Ganti Printer"**, **"Putuskan"**, dan **"Panduan Sambung Printer"**.
+- **Pemilih Printer Terpusat (`HardwarePrinterPickerSheet` di `MainActivity`):** Pemilih printer fisik kini dikelola terpusat sehingga dapat dipanggil langsung dari Beranda, Pratinjau, maupun Antrean Cetak Massal.
+
+### Diubah
+- **Pratinjau & Antrean Bebas Uji Kertas Tanpa Printer:** Layar **Pratinjau** dan **Antrean Cetak Massal** tetap mengizinkan pengujian bebas untuk semua 5 ukuran kertas (**A4**, **F4**, **A6**, **Thermal 58 mm**, **Thermal 80 mm**) saat belum ada printer fisik tersambung; menekan tombol **Cetak** tanpa printer aktif akan menampilkan spanduk petunjuk dan membuka pemilih printer fisik.
+- **Layanan Cetak Sistem (`MassPrintSystemService`):** Mempublikasikan murni printer fisik USB OTG, Bluetooth, atau Wi-Fi aktif serta menolak bersih pekerjaan cetak bila tidak ada printer fisik tersedia.
+- **Kompatibilitas Pengaturan Lama (`SettingsRepository`):** Berkas `filesDir/settings.json` lama yang masih memiliki kunci `simulationEnabled` atau `selectedPrinter` tetap dimuat aman tanpa error.
+
+### Dihapus
+- **Penghapusan Total Mode Simulasi:** Menghapus `enum class PrinterProfile` (`EPSON_L350_SIM`, `THERMAL_58_SIM`), `PrinterTransport.SIMULATION`, `PrinterProtocolFamily.SIMULATION`, `simulationEnabled`, sakelar simulasi Beranda/Pemilih Printer, jalur cetak simulasi di `PreviewViewModel`/`BatchPrintQueueManager`/`MassPrintSystemService`, dan seluruh teks contoh yang terpatok pada 1 model printer.
+- **Clean Code & Zero Warning:** Membersihkan kode mati, penamaan internal simulasi (`DemoPhotoArtworkCanvas`), serta menuntaskan *warning* kompilasi Kotlin `2.5.0` dan Compose BOM `2026.12.00`.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.9.0` (`versionCode = 900`) di `app/build.gradle.kts`, `AppVersionInfo`, `ChangelogCatalog`, `version.json`, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -190,7 +213,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.8.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/bimofakot/mass-print/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/bimofakot/mass-print/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/bimofakot/mass-print/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/bimofakot/mass-print/compare/v0.6.0...v0.6.1

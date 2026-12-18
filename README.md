@@ -37,7 +37,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.8.0`):** Versi `0.8.0` mengaktifkan tab ke-4 **Scan** dengan **Pemindai Kamera Dokumen 100% Pure Kotlin tanpa Google Play Services** (`CameraX`, deteksi tepi Sobel + Ramer–Douglas–Peucker, editor 4 titik sudut manual, `Matrix.setPolyToPoly`, penjernihan $O(N)$ Bradley & Roth Adaptive Thresholding, dan ekspor PDF multi-halaman)—melengkapi **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Pengaturan 5 Kelompok**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, dan **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.9.0`):** Versi `0.9.0` menghapus total Mode Simulasi, memperkenalkan **Kartu Koneksi Printer Universal (Material 3)** di Beranda (*USB OTG*, *Bluetooth*, *Wi-Fi IPP*), mengizinkan **Pratinjau & uji tata letak semua ukuran kertas secara bebas** meski printer belum terhubung, serta menuntaskan pembersihan *dead code*—melengkapi **Tab Scan Kamera Pure Kotlin (Bebas GMS)**, **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Pengaturan 5 Kelompok**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, dan **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -60,7 +60,7 @@ Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokume
 - **Pemindai Kamera Dokumen (Tab Scan Pure Kotlin & Bebas GMS):** Pindai berkas fisik langsung lewat **CameraX** (izin `CAMERA` *just-in-time*, *tap-to-focus*, dan lampu kilat) dengan deteksi tepi kertas Sobel, editor 4 titik sudut manual, perataan perspektif `Matrix.setPolyToPoly`, penjernihan teks *Bradley & Roth Integral Thresholding* + *Putihkan Latar*, rotasi 90°, dan ekspor PDF multi-halaman ke Pratinjau atau Antrean Massal.
 - **Cetak Massal (Batch Queue):** Antrean cetak berurutan untuk banyak PDF, dokumen `.docx`/`.xlsx`, foto, dan label resi sekaligus (termasuk dari kiriman `ACTION_SEND_MULTIPLE`), lengkap dengan pengaturan kertas/warna/salinan per item, ubah urutan, progres langsung, dan pembatalan per antrean.
 - **Auto-Update In-App Resmi (GitHub Releases):** Pemeriksaan rilis otomatis dengan titik indikator Teal, unduhan APK terukur ke `cacheDir/updates/`, verifikasi keamanan **SHA-256**, serta pemasangan mulus via `PackageInstaller.Session`.
-- **Riwayat Cetak Persisten & Mode Simulasi:** Mencatat riwayat pencetakan secara lokal di perangkat lengkap dengan **Cetak Ulang** dan profil printer simulasi untuk pengujian kapan saja.
+- **Kartu Koneksi Universal & Riwayat Cetak Persisten:** Menyajikan status koneksi USB OTG, Bluetooth, dan Wi-Fi secara jujur lewat pemilih printer terpusat, mengizinkan pratinjau bebas semua ukuran kertas tanpa printer tersambung, serta mencatat riwayat pencetakan lokal lengkap dengan **Cetak Ulang**.
 
 ---
 
@@ -89,10 +89,9 @@ flowchart LR
     B --> C["Mesin Raster & Tata Letak<br/>(Margin, DPI, Strip 256px, Dithering)"]
     C --> D{"Router Protokol &<br/>Driver CDN (SHA-256)"}
 
-    D -->|"Simulasi"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
-    D -->|"Aktif v0.8.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
-    D -->|"Aktif v0.8.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
-    D -->|"Aktif v0.8.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
+    D -->|"USB OTG Class 7"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
+    D -->|"Bluetooth Dual Stack"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
+    D -->|"Wi-Fi Lokal mDNS"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
 ```
 
 ---
@@ -105,7 +104,7 @@ Anda tidak perlu mengerti pemrograman untuk mencoba **Mass Print** di ponsel And
 2. **Verifikasi Keaslian (Opsional):** Jika ingin memastikan berkas tidak rusak atau diubah pihak ketiga, cocokkan nilai SHA-256 berkas unduhan dengan yang tercantum di halaman rilis atau `version.json`.
 3. **Izinkan Pemasangan Aplikasi:** Ketuk berkas `.apk` yang selesai diunduh. Jika Android menampilkan pesan *"Demi keamanan, ponsel tidak diizinkan memasang aplikasi tak dikenal"*, ketuk **Pengaturan** → aktifkan **Izinkan dari sumber ini** untuk browser/pengelola berkas Anda, lalu tekan **Kembali**.
 4. **Pasang & Jalankan:** Ketuk **Pasang (Install)**, tunggu beberapa detik, lalu buka **Mass Print** dari layar utama HP Anda.
-5. **Cetak ke Printer Fisik atau Mode Simulasi:** Hubungkan printer USB OTG (Class 7), Bluetooth Thermal/Label, atau Wi-Fi IPP lewat kartu Printer di Beranda—atau uji alur cetak kapan saja menggunakan printer simulasi bawaan dan dokumen contoh.
+5. **Hubungkan Printer & Cetak:** Hubungkan printer USB OTG (Class 7), Bluetooth Thermal/Label, atau Wi-Fi IPP lewat kartu **Koneksi Printer Universal** di Beranda—atau uji tata letak F4/A4/A6/Thermal terlebih dahulu secara bebas di layar **Pratinjau** dengan dokumen demo bawaan.
 
 ---
 
@@ -135,9 +134,9 @@ Tidak. Seluruh pratinjau, penyusunan tata letak, dan komunikasi printer lokal (U
 </details>
 
 <details>
-<summary><strong>Apakah bisa mencetak tanpa printer fisik terlebih dahulu?</strong></summary>
+<summary><strong>Apakah bisa mencoba tata letak kertas tanpa printer fisik terlebih dahulu?</strong></summary>
 <br />
-Bisa. Selain dukungan printer fisik USB OTG, Bluetooth, dan Wi-Fi IPP yang aktif sejak <code>v0.4.0</code>, Mass Print menyediakan Mode Simulasi bawaan (Epson L350 dan Thermal 58 mm) agar Anda dapat menguji alur pratinjau F4, Smart Guard, dan panduan bolak-balik manual kapan saja.
+Bisa. Layar Pratinjau dan Antrean Cetak Massal tetap mengizinkan Anda menguji dokumen contoh dan seluruh ukuran kertas (<strong>A4</strong>, <strong>F4</strong>, <strong>A6</strong>, <strong>Thermal 58 mm</strong>, <strong>Thermal 80 mm</strong>), Smart Guard F4, dan filter visual secara bebas di perangkat; saat Anda mengetuk <strong>Cetak</strong>, aplikasi akan memandu Anda memilih printer USB OTG, Bluetooth, atau Wi-Fi IPP yang tersedia.
 </details>
 
 <details>

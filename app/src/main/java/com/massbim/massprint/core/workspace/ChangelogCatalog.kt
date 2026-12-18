@@ -43,6 +43,30 @@ object ChangelogCatalog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionCode = 900,
+            versionName = "0.9.0",
+            dateLabel = "18 Desember 2026",
+            headline = "Koneksi Printer Universal Bersih & Penghapusan Mode Simulasi",
+            summary = "Rilis Tahap 9 yang menghadirkan kartu koneksi universal Material 3 di Beranda, mengizinkan pratinjau bebas semua ukuran kertas secara offline, serta membersihkan kode mati dan seluruh sisa Mode Simulasi.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Kartu Koneksi Printer Universal (Empty State & Status Chip)",
+                    detail = "Beranda kini menampilkan status USB OTG, Bluetooth, dan Wi-Fi secara jujur dengan tombol utama Cari & Hubungkan Printer, pintasan Panduan Sambung, serta tombol Putuskan saat printer tersambung.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Pratinjau & Uji Tata Letak Kertas Bebas Tanpa Printer",
+                    detail = "Seluruh ukuran kertas (A4, F4, A6, Thermal 58 mm, Thermal 80 mm) tetap dapat diuji di Pratinjau maupun Antrean Massal meski belum ada printer terhubung, dan menekan Cetak langsung membuka pemilih printer fisik.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PERBAIKAN,
+                    title = "Penghapusan Total Mode Simulasi & Pembersihan Codebase",
+                    detail = "Menghapus sakelar dan profil simulasi dari seluruh alur cetak (termasuk MassPrintSystemService), merapikan kode mati, serta menuntaskan seluruh peringatan kompilasi Kotlin 2.5.0 dan Compose BOM 2026.12.00.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionCode = 800,
             versionName = "0.8.0",
             dateLabel = "18 Desember 2026",

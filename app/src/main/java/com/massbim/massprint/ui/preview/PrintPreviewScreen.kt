@@ -74,15 +74,14 @@ import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PreviewUiState
 import com.massbim.massprint.core.workspace.PrintColorMode
 import com.massbim.massprint.core.workspace.PrintConfig
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.printer.model.DiscoveredPrinter
 import com.massbim.massprint.printer.permission.JustInTimePermissionHelper
 
 @Composable
 fun PrintPreviewScreen(
     previewState: PreviewUiState,
-    selectedPrinter: PrinterProfile,
     selectedHardwarePrinter: DiscoveredPrinter? = null,
+    onOpenPrinterPicker: () -> Unit = {},
     onUpdateConfig: ((PrintConfig) -> PrintConfig) -> Unit,
     onApplySmartGuardF4: () -> Unit,
     onAdjustCopies: (Int) -> Unit,
@@ -113,9 +112,11 @@ fun PrintPreviewScreen(
     }
 
     fun triggerPrintJustInTime(testOnly: Boolean) {
-        if (selectedHardwarePrinter != null &&
-            !selectedHardwarePrinter.isSimulation &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        if (selectedHardwarePrinter == null) {
+            onStartPrint(testOnly)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !JustInTimePermissionHelper.hasNotificationPermission(context)
         ) {
             pendingTestPageOne = testOnly
@@ -125,10 +126,9 @@ fun PrintPreviewScreen(
         }
     }
 
-    val activePrinterName = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.displayName
-        ?: selectedPrinter.displayName
-    val activeSupportedPapers = selectedHardwarePrinter?.takeIf { !it.isSimulation }?.supportedPapers
-        ?: selectedPrinter.supportedPapers
+    val activePrinterName = selectedHardwarePrinter?.displayName ?: "Belum Tersambung (Pratinjau Bebas)"
+    val activeSupportedPapers = selectedHardwarePrinter?.supportedPapers
+        ?: listOf(PaperSize.A4, PaperSize.F4, PaperSize.A6, PaperSize.THERMAL_58, PaperSize.THERMAL_80)
 
     val showSmartGuard by remember(autoSmartGuardF4, previewState.activeDocument, previewState.printConfig.paperSize) {
         computedStateOf {
@@ -196,6 +196,7 @@ fun PrintPreviewScreen(
                     title = previewState.activeDocument.title,
                     pageCount = previewState.activeDocument.pageCount,
                     printerName = activePrinterName,
+                    onPickPrinter = onOpenPrinterPicker,
                 )
                 ThumbControlGrid(
                     supportedPapers = activeSupportedPapers,
@@ -371,9 +372,13 @@ private fun DocumentSummaryHeader(
     title: String,
     pageCount: Int,
     printerName: String,
+    onPickPrinter: () -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        onClick = onPickPrinter,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("preview_printer_status_card"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -388,7 +393,7 @@ private fun DocumentSummaryHeader(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "$printerName • $pageCount halaman",
+                text = "$printerName • $pageCount halaman (Ketuk untuk ganti printer)",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

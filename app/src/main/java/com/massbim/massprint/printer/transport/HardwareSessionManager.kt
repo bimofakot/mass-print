@@ -140,7 +140,7 @@ class HardwareSessionManager(
     fun registerReceiversIfNeeded() {
         if (receiversRegistered) return
         receiversRegistered = true
-        runCatching {
+        try {
             JustInTimePermissionHelper.registerInternalReceiver(
                 appContext,
                 usbInternalPermissionReceiver,
@@ -154,7 +154,7 @@ class HardwareSessionManager(
                     addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
                 },
             )
-        }
+        } catch (_: Throwable) {}
     }
 
     fun refreshUsbPrinters(): List<DiscoveredPrinter> {
@@ -254,7 +254,7 @@ class HardwareSessionManager(
         allowNetwork: Boolean = true,
     ): DiscoveredPrinter {
         _selectedHardwarePrinter.value = printer
-        if (printer.needsPermission || printer.isUnsupportedGdi || printer.isSimulation) {
+        if (printer.needsPermission || printer.isUnsupportedGdi) {
             return printer
         }
         val outcome = driverRepository.resolveProfileForPrinter(
@@ -298,7 +298,7 @@ class HardwareSessionManager(
         var localWakeLock: PowerManager.WakeLock? = null
         try {
             localWakeLock = acquirePartialWakeLock()
-            val effectivePrinter = if (printer.driverProfileId == null && !printer.isSimulation) {
+            val effectivePrinter = if (printer.driverProfileId == null) {
                 onStageProgress("Menyiapkan Halaman...", "Memeriksa profil driver printer...", 0.05f)
                 val resolved = driverRepository.resolveProfileForPrinter(printer)
                 driverRepository.applyProfileToPrinter(printer, resolved.profile)
@@ -433,13 +433,6 @@ class HardwareSessionManager(
                             message = ippReply.message,
                         )
                     }
-                }
-
-                PrinterTransport.SIMULATION -> {
-                    return@withContext HardwarePrintOutcome.HardwareFault(
-                        status = PrinterHardwareStatus.ERROR,
-                        message = "Printer simulasi tidak menggunakan transport fisik.",
-                    )
                 }
             }
 
@@ -599,7 +592,7 @@ class HardwareSessionManager(
             encoder.endPage(meta, emit)
             return stats.peakStripBytes
         } finally {
-            runCatching { source?.close() }
+            try { source?.close() } catch (_: Throwable) {}
             ownedBitmap?.let { if (!it.isRecycled) it.recycle() }
         }
     }
@@ -627,7 +620,7 @@ class HardwareSessionManager(
                 targetDotsWidth = printer.thermalDotsWidth.takeIf { it > 0 }
                     ?: FloydSteinbergDithering.DOTS_80MM,
             )
-            PrinterProtocolFamily.SIMULATION, PrinterProtocolFamily.UNSUPPORTED_GDI -> HpPclEncoder()
+            PrinterProtocolFamily.UNSUPPORTED_GDI -> HpPclEncoder()
         }
     }
 

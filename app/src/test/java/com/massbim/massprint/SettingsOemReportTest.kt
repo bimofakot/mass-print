@@ -87,6 +87,31 @@ class SettingsOemReportTest {
     }
 
     @Test
+    fun settingsRepositoryIgnoresLegacySimulationKeysGracefully() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val tempRoot = File(context.cacheDir, "settings_legacy_sim_${System.nanoTime()}").apply { mkdirs() }
+        try {
+            File(tempRoot, SettingsRepository.SETTINGS_FILE_NAME).writeText(
+                """
+                {
+                  "schemaVersion": 1,
+                  "simulationEnabled": true,
+                  "selectedPrinter": "EPSON_L350_SIM",
+                  "defaultPaperSize": "F4",
+                  "defaultColorMode": "MONOCHROME"
+                }
+                """.trimIndent(),
+            )
+            val repo = SettingsRepository(filesDir = tempRoot, legacyPrefs = null)
+            val loaded = repo.loadSettings()
+            assertEquals(PaperSize.F4, loaded.defaultPaperSize)
+            assertEquals(PrintColorMode.MONOCHROME, loaded.defaultColorMode)
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
     fun oemQuirkManagerDetectsBbkXiaomiSamsungAndStandard() {
         val oppo = OemQuirkManager.inspectDevice(manufacturer = "OPPO", brand = "OPPO", model = "CPH2477", sdkInt = 34)
         assertEquals(OemFamily.COLOR_OS_BBK, oppo.family)
@@ -112,8 +137,8 @@ class SettingsOemReportTest {
     fun changelogCatalogSyncsVersionAndControlsOneTimeGreeting() {
         assertEquals(AppVersionInfo.CURRENT_VERSION_CODE, ChangelogCatalog.latestRelease.versionCode)
         assertEquals(AppVersionInfo.CURRENT_VERSION_NAME, ChangelogCatalog.latestRelease.versionName)
-        assertTrue(ChangelogCatalog.shouldShowVersionGreeting(600, 500))
-        assertFalse(ChangelogCatalog.shouldShowVersionGreeting(600, 600))
+        assertTrue(ChangelogCatalog.shouldShowVersionGreeting(900, 800))
+        assertFalse(ChangelogCatalog.shouldShowVersionGreeting(900, 900))
     }
 
     @Test

@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import com.massbim.massprint.core.ui.theme.JetBrainsMonoFontFamily
 import com.massbim.massprint.core.ui.theme.LocalAccessibilityConfig
 import com.massbim.massprint.core.workspace.PrintDocument
-import com.massbim.massprint.core.workspace.PrinterProfile
 import com.massbim.massprint.studio.NozzleTestMode
 import com.massbim.massprint.studio.ResiTargetLayout
 import com.massbim.massprint.studio.StudioLayoutCalculator
@@ -364,7 +363,7 @@ fun ResiStudioScreen(
 @Composable
 fun NozzleStudioScreen(
     studioState: StudioUiState,
-    selectedPrinter: PrinterProfile,
+    selectedPrinterName: String,
     viewModel: StudioViewModel,
     onGeneratedPdfReady: (PrintDocument) -> Unit,
     modifier: Modifier = Modifier,
@@ -485,7 +484,7 @@ fun NozzleStudioScreen(
             }
 
             Button(
-                onClick = { viewModel.generateNozzlePdf(selectedPrinter, onGeneratedPdfReady) },
+                onClick = { viewModel.generateNozzlePdf(selectedPrinterName, onGeneratedPdfReady) },
                 enabled = !studioState.isGeneratingPdf,
                 modifier = Modifier
                     .fillMaxWidth()

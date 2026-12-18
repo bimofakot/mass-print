@@ -84,7 +84,7 @@ data class PrintDocument(
     val nativePaperSize: PaperSize,
     val pages: List<PrintPage>,
     val isDemo: Boolean = true,
-    val sourceLabel: String = "Dokumen Simulasi",
+    val sourceLabel: String = "Dokumen Demo",
     val createdAtMillis: Long = System.currentTimeMillis(),
     val workspaceJobId: String? = null,
 ) {
@@ -144,34 +144,6 @@ data class PrintConfig(
             if (result.isEmpty()) (1..totalPages).toList() else result.toList()
         }
         return if (reverseOrder) baseList.reversed() else baseList
-    }
-}
-
-enum class PrinterProfile(
-    val id: String,
-    val displayName: String,
-    val capabilitiesSummary: String,
-    val supportedPapers: List<PaperSize>,
-    val defaultPaper: PaperSize,
-) {
-    EPSON_L350_SIM(
-        id = "epson_l350_sim",
-        displayName = "Epson L350 (Simulasi)",
-        capabilitiesSummary = "Inkjet Warna • A4, F4, A6",
-        supportedPapers = listOf(PaperSize.A4, PaperSize.F4, PaperSize.A6),
-        defaultPaper = PaperSize.A4,
-    ),
-    THERMAL_58_SIM(
-        id = "thermal_58_sim",
-        displayName = "Thermal 58mm (Simulasi)",
-        capabilitiesSummary = "Struk Bluetooth • 58 mm / 80 mm",
-        supportedPapers = listOf(PaperSize.THERMAL_58, PaperSize.THERMAL_80),
-        defaultPaper = PaperSize.THERMAL_58,
-    );
-
-    companion object {
-        fun fromId(id: String?): PrinterProfile =
-            entries.firstOrNull { it.id == id } ?: EPSON_L350_SIM
     }
 }
 

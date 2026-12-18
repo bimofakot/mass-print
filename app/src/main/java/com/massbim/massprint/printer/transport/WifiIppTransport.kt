@@ -84,7 +84,7 @@ class WifiIppTransport(private val context: Context) {
         } catch (_: Throwable) {
             // Permission or network unavailable handled gracefully
         } finally {
-            runCatching { manager.stopServiceDiscovery(listener) }
+            try { manager.stopServiceDiscovery(listener) } catch (_: Throwable) {}
         }
 
         results.values.toList()
@@ -151,7 +151,7 @@ class WifiIppTransport(private val context: Context) {
             )
             discoverMethod.invoke(manager, request, context.mainExecutor, listener)
             withTimeoutOrNull(12_000L) { pickedDeferred.await() }
-            runCatching { manager.stopServiceDiscovery(listener) }
+            try { manager.stopServiceDiscovery(listener) } catch (_: Throwable) {}
             results.isNotEmpty()
         }.getOrDefault(false)
     }
@@ -166,14 +166,14 @@ class WifiIppTransport(private val context: Context) {
                 override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
                 override fun onServiceUpdated(updated: NsdServiceInfo) {
                     onResolved(updated)
-                    runCatching { manager.unregisterServiceInfoCallback(this) }
+                    try { manager.unregisterServiceInfoCallback(this) } catch (_: Throwable) {}
                 }
                 override fun onServiceLost() = Unit
                 override fun onServiceInfoCallbackUnregistered() = Unit
             }
-            runCatching {
+            try {
                 manager.registerServiceInfoCallback(serviceInfo, context.mainExecutor, callback)
-            }
+            } catch (_: Throwable) {}
         } else {
             @Suppress("DEPRECATION")
             manager.resolveService(

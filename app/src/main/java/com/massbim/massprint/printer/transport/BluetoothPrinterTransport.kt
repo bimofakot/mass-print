@@ -104,8 +104,8 @@ class BluetoothPrinterTransport(private val context: Context) {
             JustInTimePermissionHelper.registerSystemReceiver(context, classicReceiver, filter)
             val leScanner = adapter.bluetoothLeScanner
             try {
-                runCatching { adapter.startDiscovery() }
-                runCatching {
+                try { adapter.startDiscovery() } catch (_: Throwable) {}
+                try {
                     leScanner?.startScan(
                         null,
                         ScanSettings.Builder()
@@ -113,12 +113,12 @@ class BluetoothPrinterTransport(private val context: Context) {
                             .build(),
                         bleCallback,
                     )
-                }
+                } catch (_: Throwable) {}
                 delay(scanDurationMs)
             } finally {
-                runCatching { adapter.cancelDiscovery() }
-                runCatching { leScanner?.stopScan(bleCallback) }
-                runCatching { context.unregisterReceiver(classicReceiver) }
+                try { adapter.cancelDiscovery() } catch (_: Throwable) {}
+                try { leScanner?.stopScan(bleCallback) } catch (_: Throwable) {}
+                try { context.unregisterReceiver(classicReceiver) } catch (_: Throwable) {}
             }
 
             foundMap.values.toList()
@@ -148,7 +148,7 @@ class BluetoothPrinterTransport(private val context: Context) {
     @SuppressLint("MissingPermission")
     private suspend fun openClassicSppSession(device: BluetoothDevice): BluetoothPrintSession =
         withContext(Dispatchers.IO) {
-            runCatching { bluetoothAdapter?.cancelDiscovery() }
+            try { bluetoothAdapter?.cancelDiscovery() } catch (_: Throwable) {}
 
             val connectedSocket: BluetoothSocket? = withTimeoutOrNull(SPP_CONNECT_TIMEOUT_MS) {
                 // Primary SPP UUID attempt
@@ -238,11 +238,9 @@ class BluetoothPrinterTransport(private val context: Context) {
             }
         }
 
-        val gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-        } else {
-            device.connectGatt(context, false, callback)
-        } ?: throw IOException("Tidak dapat memulai koneksi BLE GATT.")
+        @Suppress("DEPRECATION")
+        val gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+            ?: throw IOException("Tidak dapat memulai koneksi BLE GATT.")
 
         try {
             withTimeoutOrNull(SPP_CONNECT_TIMEOUT_MS) { connectedDeferred.await() }
@@ -262,8 +260,8 @@ class BluetoothPrinterTransport(private val context: Context) {
                 registerWriteWaiter = { deferred -> pendingWriteDeferred = deferred },
             )
         } catch (t: Throwable) {
-            runCatching { gatt.disconnect() }
-            runCatching { gatt.close() }
+            try { gatt.disconnect() } catch (_: Throwable) {}
+            try { gatt.close() } catch (_: Throwable) {}
             throw t
         }
     }
@@ -318,8 +316,8 @@ class BluetoothPrinterTransport(private val context: Context) {
         }
 
         override fun close() {
-            runCatching { outputStream.flush() }
-            runCatching { socket.close() }
+            try { outputStream.flush() } catch (_: Throwable) {}
+            try { socket.close() } catch (_: Throwable) {}
         }
     }
 
@@ -388,8 +386,8 @@ class BluetoothPrinterTransport(private val context: Context) {
         }
 
         override fun close() {
-            runCatching { gatt.disconnect() }
-            runCatching { gatt.close() }
+            try { gatt.disconnect() } catch (_: Throwable) {}
+            try { gatt.close() } catch (_: Throwable) {}
         }
     }
 

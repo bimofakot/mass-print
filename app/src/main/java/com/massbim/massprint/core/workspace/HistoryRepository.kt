@@ -147,10 +147,10 @@ class HistoryRepository(
 
     private fun cleanupArchivedFile(path: String?) {
         if (path.isNullOrBlank()) return
-        runCatching {
+        try {
             val file = File(path)
             if (file.exists()) file.delete()
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun loadInitialHistory(): List<PrintHistoryEntry> {
@@ -184,7 +184,7 @@ class HistoryRepository(
         FileOutputStream(tmpFile).use { fos ->
             fos.write(jsonText.toByteArray(Charsets.UTF_8))
             fos.flush()
-            runCatching { fos.fd.sync() }
+            try { fos.fd.sync() } catch (_: Throwable) {}
         }
         val moved = runCatching {
             Files.move(
@@ -274,7 +274,7 @@ class HistoryRepository(
                         PrintHistoryEntry(
                             id = id,
                             documentTitle = title,
-                            printerName = obj.optString("printerName", "Epson L350 (Simulasi)"),
+                            printerName = obj.optString("printerName", "Printer USB / Jaringan"),
                             paperSizeLabel = obj.optString("paperSizeLabel", PaperSize.A4.displayName),
                             copies = obj.optInt("copies", 1).coerceIn(1, 99),
                             totalPagesPrinted = obj.optInt("totalPagesPrinted", 1).coerceAtLeast(1),

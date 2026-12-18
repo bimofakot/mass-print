@@ -497,7 +497,7 @@ private fun CameraScannerViewfinderStage(
 
     LaunchedEffect(boundCamera, torchEnabled, hasFlashUnit) {
         if (hasFlashUnit) {
-            runCatching { boundCamera?.cameraControl?.enableTorch(torchEnabled) }
+            try { boundCamera?.cameraControl?.enableTorch(torchEnabled) } catch (_: Throwable) {}
         }
     }
 
@@ -510,9 +510,9 @@ private fun CameraScannerViewfinderStage(
 
     DisposableEffect(Unit) {
         onDispose {
-            runCatching { imageAnalysisUseCase.clearAnalyzer() }
-            runCatching { analysisExecutor.shutdown() }
-            runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+            try { imageAnalysisUseCase.clearAnalyzer() } catch (_: Throwable) {}
+            try { analysisExecutor.shutdown() } catch (_: Throwable) {}
+            try { boundCamera?.cameraControl?.enableTorch(false) } catch (_: Throwable) {}
         }
     }
 
@@ -538,7 +538,7 @@ private fun CameraScannerViewfinderStage(
                             detectTapGestures { offset ->
                                 tapFocusOffset = offset
                                 val control = boundCamera?.cameraControl ?: return@detectTapGestures
-                                runCatching {
+                                try {
                                     val surfaceCoords = with(coordinateTransformer) { offset.transform() }
                                     val point = SurfaceOrientedMeteringPointFactory(
                                         activeRequest.resolution.width.toFloat(),
@@ -547,7 +547,7 @@ private fun CameraScannerViewfinderStage(
                                     control.startFocusAndMetering(
                                         FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF).build(),
                                     )
-                                }
+                                } catch (_: Throwable) {}
                             }
                         },
                 )

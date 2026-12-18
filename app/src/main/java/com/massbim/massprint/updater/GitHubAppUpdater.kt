@@ -241,10 +241,10 @@ class DefaultApkInstallerDelegate : ApkInstallerDelegate {
             )
             session.commit(pendingIntent.intentSender)
         } catch (t: Throwable) {
-            runCatching { session?.abandon() }
+            try { session?.abandon() } catch (_: Throwable) {}
             throw t
         } finally {
-            runCatching { session?.close() }
+            try { session?.close() } catch (_: Throwable) {}
         }
     }
 
@@ -624,12 +624,12 @@ class GitHubAppUpdater(
         }
 
         fun cleanupUpdateCacheDir(cacheDir: File) {
-            runCatching {
+            try {
                 val updatesDir = File(cacheDir, UPDATES_FOLDER)
                 if (updatesDir.exists()) {
                     updatesDir.listFiles()?.forEach { it.deleteRecursively() }
                 }
-            }
+            } catch (_: Throwable) {}
         }
 
         fun formatByteSize(bytes: Long): String {

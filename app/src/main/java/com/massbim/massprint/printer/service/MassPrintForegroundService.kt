@@ -82,14 +82,14 @@ class MassPrintForegroundService : Service() {
 
     private fun acquireWakeLockIfNeeded() {
         if (wakeLock?.isHeld == true) return
-        runCatching {
+        try {
             val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
             val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG).apply {
                 setReferenceCounted(false)
                 acquire(10 * 60 * 1000L) // 10 min safety cap
             }
             wakeLock = lock
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun releaseWakeLockSafely() {
@@ -183,7 +183,7 @@ class MassPrintForegroundService : Service() {
             progressPercent: Int,
             ongoing: Boolean = true,
         ) {
-            runCatching {
+            try {
                 val intent = Intent(context, MassPrintForegroundService::class.java).apply {
                     action = ACTION_UPDATE_PROGRESS
                     putExtra(EXTRA_TITLE, title)
@@ -192,16 +192,16 @@ class MassPrintForegroundService : Service() {
                     putExtra(EXTRA_ONGOING, ongoing)
                 }
                 ContextCompat.startForegroundService(context, intent)
-            }
+            } catch (_: Throwable) {}
         }
 
         fun stop(context: Context) {
-            runCatching {
+            try {
                 val intent = Intent(context, MassPrintForegroundService::class.java).apply {
                     action = ACTION_STOP_PRINT
                 }
                 context.startService(intent)
-            }
+            } catch (_: Throwable) {}
         }
     }
 }

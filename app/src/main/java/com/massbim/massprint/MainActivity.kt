@@ -87,6 +87,7 @@ import com.massbim.massprint.ui.navigation.AppRoutes
 import com.massbim.massprint.ui.navigation.AppTab
 import com.massbim.massprint.ui.preview.PdfPasswordDialog
 import com.massbim.massprint.ui.preview.PrintPreviewScreen
+import com.massbim.massprint.ui.printer.HardwarePrinterPickerSheet
 import com.massbim.massprint.ui.report.BugReportScreen
 import com.massbim.massprint.ui.scan.ScanTabScreen
 import com.massbim.massprint.ui.settings.SettingsModalSheet
@@ -243,6 +244,7 @@ private fun MassPrintAppShell(
 
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
+    var showPrinterPickerSheet by remember { mutableStateOf(false) }
     var bugReportPrefillCrash by remember { mutableStateOf(false) }
     var handledPreviewToken by remember { mutableLongStateOf(0L) }
 
@@ -293,7 +295,7 @@ private fun MassPrintAppShell(
             handledPreviewToken = dispatch.token
             previewViewModel.openDocument(
                 document = dispatch.document,
-                selectedPrinter = uiState.preferences.selectedPrinter,
+                selectedPrinter = uiState.selectedHardwarePrinter,
                 overrideConfig = dispatch.overrideConfig,
             )
             viewModel.markPreviewDispatchConsumed()
@@ -407,26 +409,9 @@ private fun MassPrintAppShell(
                     HomeHubScreen(
                         uiState = uiState,
                         scrollState = homeScrollState,
-                        onToggleSimulation = viewModel::toggleSimulationMode,
-                        onSelectPrinter = { profile ->
-                            viewModel.selectPrinterProfile(profile)
-                            previewViewModel.syncPrinterDefaultPaper(profile)
-                        },
-                        onRefreshUsbPrinters = viewModel::refreshUsbPrinters,
-                        onRequestUsbPermission = viewModel::requestUsbPermission,
-                        onLoadBondedBluetooth = viewModel::loadBondedBluetoothPrinters,
-                        onScanBluetooth = viewModel::scanBluetoothPrinters,
-                        onScanWifi = viewModel::scanWifiPrinters,
-                        onAddManualWifi = { host, port, name ->
-                            viewModel.addManualWifiPrinter(host, port, name)
-                            uiState.selectedHardwarePrinter?.let { previewViewModel.syncHardwarePrinterPaper(it) }
-                        },
-                        onSelectHardwarePrinter = { hwPrinter ->
-                            viewModel.selectHardwarePrinter(hwPrinter)
-                            if (!hwPrinter.isUnsupportedGdi) {
-                                previewViewModel.syncHardwarePrinterPaper(hwPrinter)
-                            }
-                        },
+                        onOpenPrinterPicker = { showPrinterPickerSheet = true },
+                        onDisconnectHardwarePrinter = viewModel::disconnectHardwarePrinter,
+                        onOpenConnectionGuide = { navigateToSecondary(AppRoutes.HELP_DIAGNOSTICS) },
                         onOpenDemoDocument = { doc ->
                             viewModel.openDemoDocument(doc)
                         },
@@ -441,7 +426,7 @@ private fun MassPrintAppShell(
                             if (resumeDoc != null && resumeDoc.id != previewState.activeDocument.id) {
                                 previewViewModel.openDocument(
                                     document = resumeDoc,
-                                    selectedPrinter = uiState.preferences.selectedPrinter,
+                                    selectedPrinter = uiState.selectedHardwarePrinter,
                                     showSkeleton = false,
                                 )
                             }
@@ -501,7 +486,8 @@ private fun MassPrintAppShell(
                 composable(AppRoutes.STUDIO_NOZZLE) {
                     NozzleStudioScreen(
                         studioState = studioState,
-                        selectedPrinter = uiState.preferences.selectedPrinter,
+                        selectedPrinterName = uiState.selectedHardwarePrinter?.displayName
+                            ?: "Printer Umum (CMYK / Mono)",
                         viewModel = studioViewModel,
                         onGeneratedPdfReady = { doc ->
                             viewModel.openStudioGeneratedDocument(doc)
@@ -510,10 +496,8 @@ private fun MassPrintAppShell(
                 }
 
                 composable(AppRoutes.HISTORY) {
-                    val activePrinterName = uiState.selectedHardwarePrinter
-                        ?.takeIf { !uiState.preferences.simulationEnabled && !it.isSimulation }
-                        ?.displayName
-                        ?: uiState.preferences.selectedPrinter.displayName
+                    val activePrinterName = uiState.selectedHardwarePrinter?.displayName
+                        ?: "Belum Tersambung"
                     PrintHistoryScreen(
                         history = uiState.history,
                         activeDocument = previewState.activeDocument,
@@ -526,7 +510,7 @@ private fun MassPrintAppShell(
                                 if (doc != null) {
                                     previewViewModel.openDocument(
                                         document = doc,
-                                        selectedPrinter = uiState.preferences.selectedPrinter,
+                                        selectedPrinter = uiState.selectedHardwarePrinter,
                                         overrideConfig = entry.savedConfig.toPrintConfig(),
                                     )
                                     viewModel.onResumeDocumentUpdated(doc)
@@ -540,11 +524,8 @@ private fun MassPrintAppShell(
                         onClearHistory = viewModel::clearHistory,
                         onOpenActivePreview = ::navigateToPreview,
                         onContinueDuplexEven = {
-                            val activeHw = uiState.selectedHardwarePrinter
-                                ?.takeIf { !uiState.preferences.simulationEnabled }
                             previewViewModel.continueDuplexEvenPass(
-                                printer = uiState.preferences.selectedPrinter,
-                                hardwarePrinter = activeHw,
+                                hardwarePrinter = uiState.selectedHardwarePrinter,
                                 onCacheUpdated = viewModel::refreshCacheSize,
                             )
                         },
@@ -576,11 +557,10 @@ private fun MassPrintAppShell(
 
                 composable(AppRoutes.PREVIEW) {
                     val activeHw = uiState.selectedHardwarePrinter
-                        ?.takeIf { !uiState.preferences.simulationEnabled }
                     PrintPreviewScreen(
                         previewState = previewState,
-                        selectedPrinter = uiState.preferences.selectedPrinter,
                         selectedHardwarePrinter = activeHw,
+                        onOpenPrinterPicker = { showPrinterPickerSheet = true },
                         onUpdateConfig = previewViewModel::updateConfig,
                         onApplySmartGuardF4 = previewViewModel::applySmartGuardF4,
                         onAdjustCopies = previewViewModel::adjustCopies,
@@ -590,22 +570,14 @@ private fun MassPrintAppShell(
                         onSetShowPageRangeDialog = previewViewModel::setShowPageRangeDialog,
                         onStartPrint = { testOnly ->
                             if (activeHw == null) {
-                                if (!uiState.preferences.simulationEnabled) {
-                                    viewModel.toggleSimulationMode(true)
-                                }
-                                previewViewModel.startPrint(
-                                    testPageOneOnly = testOnly,
-                                    printer = uiState.preferences.selectedPrinter,
-                                    hardwarePrinter = null,
-                                    onCacheUpdated = viewModel::refreshCacheSize,
-                                )
+                                viewModel.showStatusBanner("Hubungkan printer USB, Bluetooth, atau Wi-Fi terlebih dahulu untuk mencetak.")
+                                showPrinterPickerSheet = true
                             } else if (activeHw.needsPermission) {
                                 viewModel.requestUsbPermission(activeHw)
                                 viewModel.showStatusBanner("Berikan izin USB pada dialog sistem, lalu tekan Cetak kembali.")
                             } else {
                                 previewViewModel.startPrint(
                                     testPageOneOnly = testOnly,
-                                    printer = uiState.preferences.selectedPrinter,
                                     hardwarePrinter = activeHw,
                                     onCacheUpdated = viewModel::refreshCacheSize,
                                 )
@@ -613,7 +585,6 @@ private fun MassPrintAppShell(
                         },
                         onContinueDuplexEven = {
                             previewViewModel.continueDuplexEvenPass(
-                                printer = uiState.preferences.selectedPrinter,
                                 hardwarePrinter = activeHw,
                                 onCacheUpdated = viewModel::refreshCacheSize,
                             )
@@ -637,11 +608,10 @@ private fun MassPrintAppShell(
 
                 composable(AppRoutes.BATCH_QUEUE) {
                     val activeHw = uiState.selectedHardwarePrinter
-                        ?.takeIf { !uiState.preferences.simulationEnabled }
                     BatchQueueScreen(
                         batchState = batchQueueState,
-                        selectedPrinter = uiState.preferences.selectedPrinter,
                         selectedHardwarePrinter = activeHw,
+                        onOpenPrinterPicker = { showPrinterPickerSheet = true },
                         autoKeepScreenOn = uiState.preferences.autoKeepScreenOn,
                         onAddDeviceUris = { uris, sourceType ->
                             viewModel.enqueueDeviceUrisToBatch(
@@ -653,7 +623,14 @@ private fun MassPrintAppShell(
                         onAddDemoDocument = { doc ->
                             viewModel.enqueueDocumentToBatch(doc)
                         },
-                        onStartBatch = viewModel::startBatchPrint,
+                        onStartBatch = {
+                            if (activeHw == null) {
+                                viewModel.showStatusBanner("Hubungkan printer USB, Bluetooth, atau Wi-Fi terlebih dahulu untuk mencetak antrean.")
+                                showPrinterPickerSheet = true
+                            } else {
+                                viewModel.startBatchPrint()
+                            }
+                        },
                         onCancelAll = viewModel::cancelBatchAll,
                         onCancelItem = viewModel::cancelBatchItem,
                         onRetryItem = viewModel::retryBatchItem,
@@ -663,7 +640,7 @@ private fun MassPrintAppShell(
                         onPreviewItem = { item ->
                             previewViewModel.openDocument(
                                 document = item.document,
-                                selectedPrinter = uiState.preferences.selectedPrinter,
+                                selectedPrinter = activeHw,
                                 overrideConfig = item.config,
                                 showSkeleton = false,
                             )
@@ -862,6 +839,35 @@ private fun MassPrintAppShell(
         )
     }
 
+    if (showPrinterPickerSheet) {
+        HardwarePrinterPickerSheet(
+            discoveryState = uiState.hardwareDiscovery,
+            driverSyncState = uiState.driverSyncState,
+            selectedHardwarePrinter = uiState.selectedHardwarePrinter,
+            onRefreshUsb = viewModel::refreshUsbPrinters,
+            onRequestUsbPermission = viewModel::requestUsbPermission,
+            onLoadBondedBluetooth = viewModel::loadBondedBluetoothPrinters,
+            onScanBluetooth = viewModel::scanBluetoothPrinters,
+            onScanWifi = viewModel::scanWifiPrinters,
+            onAddManualWifi = { host, port, name ->
+                viewModel.addManualWifiPrinter(host, port, name)
+                viewModel.uiState.value.selectedHardwarePrinter?.let { selected ->
+                    if (!selected.isUnsupportedGdi) {
+                        previewViewModel.syncHardwarePrinterPaper(selected)
+                    }
+                }
+            },
+            onSelectHardwarePrinter = { hwPrinter ->
+                viewModel.selectHardwarePrinter(hwPrinter)
+                if (!hwPrinter.isUnsupportedGdi) {
+                    previewViewModel.syncHardwarePrinterPaper(hwPrinter)
+                }
+            },
+            onDisconnectPrinter = viewModel::disconnectHardwarePrinter,
+            onDismiss = { showPrinterPickerSheet = false },
+        )
+    }
+
     if (uiState.showCrashRecoveryDialog && uiState.pendingCrashReport != null) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissCrashRecoveryDialog(clearCrashFile = false) },
@@ -901,7 +907,8 @@ private fun MassPrintAppShell(
     } else if (uiState.shouldShowChangelogGreeting &&
         uiState.preferences.autoCheckUpdatesOnStart &&
         !showUpdateSheet &&
-        !showSettingsSheet
+        !showSettingsSheet &&
+        !showPrinterPickerSheet
     ) {
         ChangelogGreetingDialog(
             onOpenFullChangelog = {

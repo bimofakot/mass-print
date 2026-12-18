@@ -23,8 +23,6 @@ data class AppSettingsState(
     val autoKeepScreenOn: Boolean = true,
 
     // Group 2: Printer & Driver Offline
-    val simulationEnabled: Boolean = false,
-    val selectedPrinter: PrinterProfile = PrinterProfile.EPSON_L350_SIM,
     val autoDownloadDriverCdn: Boolean = true,
     val preferSystemWifiPicker: Boolean = true,
     val lastOpenedDemoId: String? = null,
@@ -112,10 +110,6 @@ class SettingsRepository(
             themeMode = themeMode,
             dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false),
             elderlyMode = prefs.getBoolean(KEY_ELDERLY_MODE, false),
-            simulationEnabled = prefs.getBoolean(KEY_SIMULATION_ENABLED, false),
-            selectedPrinter = PrinterProfile.fromId(
-                prefs.getString(KEY_SELECTED_PRINTER, PrinterProfile.EPSON_L350_SIM.id),
-            ),
             lastOpenedDemoId = prefs.getString(KEY_LAST_DEMO_ID, null),
         )
     }
@@ -133,7 +127,7 @@ class SettingsRepository(
         FileOutputStream(tmpFile).use { fos ->
             fos.write(jsonText.toByteArray(Charsets.UTF_8))
             fos.flush()
-            runCatching { fos.fd.sync() }
+            try { fos.fd.sync() } catch (_: Throwable) {}
         }
         val moved = runCatching {
             Files.move(
@@ -169,8 +163,6 @@ class SettingsRepository(
             put("defaultQuality", state.defaultQuality.name)
             put("autoSmartGuardF4", state.autoSmartGuardF4)
             put("autoKeepScreenOn", state.autoKeepScreenOn)
-            put("simulationEnabled", state.simulationEnabled)
-            put("selectedPrinterId", state.selectedPrinter.id)
             put("autoDownloadDriverCdn", state.autoDownloadDriverCdn)
             put("preferSystemWifiPicker", state.preferSystemWifiPicker)
             if (state.lastOpenedDemoId != null) put("lastOpenedDemoId", state.lastOpenedDemoId)
@@ -193,10 +185,6 @@ class SettingsRepository(
                 defaultQuality = enumOrDefault(obj.optString("defaultQuality"), PrintQuality.STANDARD),
                 autoSmartGuardF4 = obj.optBoolean("autoSmartGuardF4", true),
                 autoKeepScreenOn = obj.optBoolean("autoKeepScreenOn", true),
-                simulationEnabled = obj.optBoolean("simulationEnabled", false),
-                selectedPrinter = PrinterProfile.fromId(
-                    obj.optString("selectedPrinterId", PrinterProfile.EPSON_L350_SIM.id),
-                ),
                 autoDownloadDriverCdn = obj.optBoolean("autoDownloadDriverCdn", true),
                 preferSystemWifiPicker = obj.optBoolean("preferSystemWifiPicker", true),
                 lastOpenedDemoId = obj.optString("lastOpenedDemoId", "").takeIf { it.isNotBlank() },
@@ -221,8 +209,6 @@ class SettingsRepository(
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         private const val KEY_ELDERLY_MODE = "elderly_mode"
-        private const val KEY_SIMULATION_ENABLED = "simulation_enabled"
-        private const val KEY_SELECTED_PRINTER = "selected_printer"
         private const val KEY_LAST_DEMO_ID = "last_demo_id"
     }
 }

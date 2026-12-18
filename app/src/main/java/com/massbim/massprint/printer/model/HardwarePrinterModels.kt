@@ -2,10 +2,8 @@ package com.massbim.massprint.printer.model
 
 import androidx.compose.runtime.Immutable
 import com.massbim.massprint.core.workspace.PaperSize
-import com.massbim.massprint.core.workspace.PrinterProfile
 
 enum class PrinterTransport(val label: String) {
-    SIMULATION("Simulasi"),
     USB_OTG("USB OTG"),
     BLUETOOTH_SPP("Bluetooth Classic"),
     BLUETOOTH_BLE("Bluetooth LE"),
@@ -13,7 +11,6 @@ enum class PrinterTransport(val label: String) {
 }
 
 enum class PrinterProtocolFamily(val label: String) {
-    SIMULATION("Simulasi"),
     IPP_DIRECT("IPP (PWG Raster / PDF)"),
     EPSON_ESCP2("Epson ESC/P2"),
     EPSON_ESCPR("Epson ESC/P-R"),
@@ -121,16 +118,13 @@ data class DiscoveredPrinter(
     val isUnsupportedGdi: Boolean = false,
     val gdiWarningMessage: String? = null,
     val needsPermission: Boolean = false,
-    val isSimulation: Boolean = false,
-    val simulationProfile: PrinterProfile? = null,
     val driverProfileId: String? = null,
     val driverDefaultDpi: Int? = null,
     val driverSourceLabel: String? = null,
 ) {
     val isThermal: Boolean
         get() = protocolFamily == PrinterProtocolFamily.ESCPOS_THERMAL ||
-            protocolFamily == PrinterProtocolFamily.TSPL_LABEL ||
-            simulationProfile == PrinterProfile.THERMAL_58_SIM
+            protocolFamily == PrinterProtocolFamily.TSPL_LABEL
 
     val vidPidLabel: String?
         get() = if (vendorId != null && productId != null) {
@@ -139,21 +133,6 @@ data class DiscoveredPrinter(
         } else {
             null
         }
-
-    companion object {
-        fun fromSimulation(profile: PrinterProfile): DiscoveredPrinter = DiscoveredPrinter(
-            id = "sim:${profile.id}",
-            displayName = profile.displayName,
-            transport = PrinterTransport.SIMULATION,
-            protocolFamily = PrinterProtocolFamily.SIMULATION,
-            capabilitiesSummary = profile.capabilitiesSummary,
-            supportedPapers = profile.supportedPapers,
-            defaultPaper = profile.defaultPaper,
-            thermalDotsWidth = if (profile == PrinterProfile.THERMAL_58_SIM) 384 else 0,
-            isSimulation = true,
-            simulationProfile = profile,
-        )
-    }
 }
 
 enum class PrinterHardwareStatus(val label: String) {

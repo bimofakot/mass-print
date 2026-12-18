@@ -278,16 +278,16 @@ class BugReportRepository(
 
     fun cleanupAttachments(attachments: List<CompressedBugAttachment>) {
         attachments.forEach { att ->
-            runCatching { if (att.file.exists()) att.file.delete() }
+            try { if (att.file.exists()) att.file.delete() } catch (_: Throwable) {}
         }
     }
 
     fun clearAllUploadTemp() {
-        runCatching {
+        try {
             if (uploadTempDir.exists()) {
                 uploadTempDir.listFiles()?.forEach { it.delete() }
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     suspend fun submitReport(request: BugReportSubmissionRequest): BugReportSubmitOutcome =

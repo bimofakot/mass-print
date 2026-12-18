@@ -129,7 +129,7 @@ class DriverProfileRepository(
         forceRefresh: Boolean = false,
         allowNetwork: Boolean = true,
     ): DriverResolveOutcome = withContext(Dispatchers.IO) {
-        if (printer.isSimulation || printer.isUnsupportedGdi) {
+        if (printer.isUnsupportedGdi) {
             val generic = builtInGenericProfile(printer.protocolFamily)
             _syncState.value = DriverSyncState(
                 phase = DriverSyncPhase.READY,
@@ -679,7 +679,7 @@ class DriverProfileRepository(
                     marginMm = 2,
                     supportedPapers = listOf(PaperSize.A6, PaperSize.THERMAL_80, PaperSize.THERMAL_58),
                 )
-                PrinterProtocolFamily.IPP_DIRECT, PrinterProtocolFamily.SIMULATION, PrinterProtocolFamily.UNSUPPORTED_GDI -> DriverProfile(
+                PrinterProtocolFamily.IPP_DIRECT, PrinterProtocolFamily.UNSUPPORTED_GDI -> DriverProfile(
                     id = "builtin_ipp",
                     brand = "IPP / Universal",
                     model = family.label,
