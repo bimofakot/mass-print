@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-  namespace = "com.massprint.massbim"
+  namespace = "com.massbim.massprint"
   compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -14,11 +14,11 @@ android {
     }
 
   defaultConfig {
-    applicationId = "com.massprint.massbim"
+    applicationId = "com.massbim.massprint"
     minSdk = 26
     targetSdk = 37
-    versionCode = 600
-    versionName = "0.6.0"
+    versionCode = 601
+    versionName = "0.6.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

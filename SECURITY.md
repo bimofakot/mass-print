@@ -1,6 +1,6 @@
 # Kebijakan Keamanan (Security Policy)
 
-**Massbim Dev** memandang keamanan pengguna dan integritas dokumen cetak sebagai prioritas utama dalam pengembangan **Mass Print** (`com.massprint.massbim`).
+**Massbim Dev** memandang keamanan pengguna dan integritas dokumen cetak sebagai prioritas utama dalam pengembangan **Mass Print** (`com.massbim.massprint`).
 
 ---
 
@@ -10,8 +10,8 @@ Pembaruan perbaikan keamanan diberikan pada cabang rilis aktif terbaru:
 
 | Versi | Status Dukungan |
 | :--- | :--- |
-| `0.1.x` | Didukung aktif |
-| `< 0.1.0` | Tidak didukung |
+| `0.6.x` | Didukung aktif |
+| `< 0.6.0` | Tidak didukung |
 
 ---
 

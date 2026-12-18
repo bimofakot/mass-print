@@ -174,7 +174,7 @@ jobs:
           body: |
             ## Mass Print v${{ steps.version.outputs.version_name }}
 
-            Rilis resmi aplikasi Android **Mass Print** (`com.massprint.massbim`) oleh **Massbim Dev**.
+            Rilis resmi aplikasi Android **Mass Print** (`com.massbim.massprint`) oleh **Massbim Dev**.
 
             ### Cara Pasang di HP Android
             - Unduh berkas yang berakhiran **`.apk`** di bawah ini, lalu ketuk untuk memasang aplikasi.

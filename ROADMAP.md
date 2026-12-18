@@ -1,22 +1,22 @@
 # Peta Jalan & Spesifikasi Teknis (Roadmap) — Mass Print
 
-Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengembangan **Mass Print** (`com.massprint.massbim`) oleh **Massbim Dev**. Seluruh pengembangan bertahap wajib mematuhi standar teknis di bawah ini.
+Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengembangan **Mass Print** (`com.massbim.massprint`) oleh **Massbim Dev**. Seluruh pengembangan bertahap wajib mematuhi standar teknis di bawah ini.
 
 ---
 
 ## 1. Standar Arsitektur & Kepatuhan Teknis
 
 - **Identitas & Endpoint Resmi:**
-  - Package / Application ID: `com.massprint.massbim`
+  - Package / Application ID: `com.massbim.massprint`
   - Repositori & CDN Driver: `https://github.com/bimofakot/mass-print` (`raw.githubusercontent.com/bimofakot/mass-print/main/...`)
   - Metadata Pembaruan Aplikasi (`version.json`): `https://github.com/bimofakot/mass-print/releases/latest/download/version.json` (disediakan otomatis sebagai aset GitHub Release)
   - Website & Email Resmi: `https://massbim.my.id` • `bimo@massbim.my.id`
   - Endpoint Pelaporan Bug (Cloudflare Workers): `https://report.massbim.my.id`
 - **Skema Penomoran Versi (`SemVer` & `versionCode`):**
-  - Alokasi 2 digit `x.yy.z` sesuai standar *SemVer* tanpa *leading zero* dengan rumus `versionCode`: `MAJOR * 10000 + MINOR * 100 + PATCH` (`v0.3.0 = 300`, `v0.4.0 = 400`, `v0.5.0 = 500`, `v0.6.0 = 600`, `v1.0.0 = 10000`, `v1.1.0 = 10100`) agar tersedia 99 slot *hotfix* di tiap rilis minor.
+  - Alokasi 2 digit `x.yy.z` sesuai standar *SemVer* tanpa *leading zero* dengan rumus `versionCode`: `MAJOR * 10000 + MINOR * 100 + PATCH` (`v0.3.0 = 300`, `v0.4.0 = 400`, `v0.5.0 = 500`, `v0.6.0 = 600`, `v0.6.1 = 601`, `v1.0.0 = 10000`, `v1.1.0 = 10100`) agar tersedia 99 slot *hotfix* di tiap rilis minor.
 - **Batasan Stack & Kompatibilitas:**
-  - **100% Pure Kotlin + Jetpack Compose**, nol kode C/C++ NDK (otomatis patuh *16 KB ELF page size*), nol XML layout (`res/layout`), nol *library* eksternal berat (Apache POI, PDFBox, Retrofit, Coil).
-  - `minSdk = 24` (Android 7.0) • `targetSdk = 36` (Android 16) • `compileSdk = 37` (Android 17) • Core Library Desugaring (`desugar_jdk_libs_nio:2.1.5`).
+  - **100% Pure Kotlin (`2.5.0`) + Jetpack Compose** + library bersama ringan `com.github.bimofakot:android-core:v0.1.0` (via JitPack, offline-only), nol kode C/C++ NDK (otomatis patuh *16 KB ELF page size*), nol XML layout (`res/layout`), nol *library* eksternal berat (Apache POI, PDFBox, Retrofit, Coil).
+  - **Gradle `9.9.4` • AGP `9.5.3` • Kotlin `2.5.0` • Coroutines `1.11.0` • JDK `17`** • `minSdk = 26` (Android 8.0) • `targetSdk = 37` • `compileSdk = 37` (minor API 1) • Core Library Desugaring (`desugar_jdk_libs_nio:2.1.5`).
   - **Compose BOM `2026.12.00` (Compose `1.13.1` + Material 3 `1.5.0` stabil):** nol *deprecation warning*, nol `@OptIn` eksperimental usang; wajib `MaterialTheme.motionScheme`, `TopAppBarDefaults.pinnedScrollBehavior(state, isAtStart)`, `TextFieldState`, `SliderState`, `rememberBottomSheetState(enabledValues = setOf(Hidden, Expanded))`, `computedStateOf`, `LoadingIndicator`, `LinearWavyProgressIndicator`, `SplitButton`, dan `ButtonGroup`.
 - **Identitas Visual & UX (*Zero-Jargon*):**
   - Palet **"Ink & Paper Studio"**: Cobalt Blue (`#2563EB`), Crisp Teal (`#0D9488`), Warm Amber (`#F59E0B`), Slate Dark (`#0F172A`), Off-White (`#F8FAFC`). Kertas pratinjau wajib selalu `#FFFFFF` di *Light* maupun *Dark Mode*.
@@ -69,6 +69,11 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
   - `OemQuirkManager` (pintasan OTG Oppo/Vivo/Realme/OnePlus/iQOO, panduan baterai & install Xiaomi/Redmi/POCO, info jeda 150 ms Samsung) + Layar Bantuan 3 Langkah berilustrasi Canvas & Diagnostik Teknis.
   - **In-App Changelog ("Apa yang Baru"):** Layar dekoratif gradien Cobalt→Teal dengan kartu timeline, lencana kategori berwarna (*Fitur Baru*, *Peningkatan*, *Perbaikan*), otomatis menyapa 1× saat naik versi, dan sinkron dengan `CHANGELOG.md`.
   - **Layar Laporkan Masalah ke `https://report.massbim.my.id` (`bimo@massbim.my.id`):** Chip template cepat, validasi anti-spam minimal **10 kata** + cooldown 60 detik, upload maks **3 gambar** (`PickVisualMedia`, kompresi JPEG <= 500 KB / maks 1080 px), opsional email balasan & info perangkat/printer, header `X-MassPrint-Client: massprint-android-v1` + `X-MassPrint-App-Version` + `versionCode`, fallback `ACTION_SEND` email bila offline, serta *Crash Recovery* (`cacheDir/last_crash.txt`).
+
+- [x] **v0.6.1 (`versionCode: 601`) — Integrasi `android-core`, Penyelarasan Toolchain & Rename Package (`com.massbim.massprint`)**
+  - **Integrasi Library Bersama (`android-core:v0.1.0`):** Memakai `com.github.bimofakot:android-core:v0.1.0` via JitPack (`includeGroup("com.github.bimofakot")`) dan memigrasikan `CrashRecoveryManager` ke `com.massbim.core.common.crash.CrashRecoveryManager` (menghapus implementasi lokal `core/crash/`).
+  - **Penyelarasan Toolchain & CI/CD:** Pembaruan ke **Gradle 9.9.4**, **AGP 9.5.3**, **Kotlin 2.5.0**, **Compose BOM 2026.12.00**, **Coroutines 1.11.0**, `minSdk = 26`, `targetSdk/compileSdk = 37`, JDK 17, serta pemisahan workflow `.github/workflows/ci.yml`, `release.yml`, dan `dependabot.yml`.
+  - **Standarisasi Package & Application ID:** Rename menyeluruh `namespace`, `applicationId`, struktur sumber/tes, `import`, FQN, `printservice.xml`, `ACTION_*` internal, dan dokumentasi dari `com.massprint.massbim` menjadi `com.massbim.massprint`.
 
 - [ ] **v1.0.0 (`versionCode: 10000`) — Cetak Massal (Batch), Auto-Update In-App & Rilis Stabil Publik**
   - Antrean cetak massal (*batch* multi-file dari `ACTION_SEND_MULTIPLE` maupun antrean gabungan PDF/foto/resi).

@@ -1,6 +1,6 @@
 # Catatan Perubahan (Changelog)
 
-Seluruh perubahan penting pada proyek **Mass Print** (`com.massprint.massbim`) didokumentasikan di berkas ini.
+Seluruh perubahan penting pada proyek **Mass Print** (`com.massbim.massprint`) didokumentasikan di berkas ini.
 
 Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan penomoran versi mengacu pada [Semantic Versioning](https://semver.org/lang/id/).
 
@@ -8,6 +8,18 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 
 ### Direncanakan
 - Antrean cetak massal (*batch* multi-file), `GitHubAppUpdater` dengan `PackageInstaller.Session`, serta tuning R8 dan audit rilis stabil `v1.0.0`.
+
+---
+
+## [0.6.1] - 2026-12-17
+
+Pembaruan pemeliharaan yang menstandarkan paket aplikasi ke `com.massbim.massprint`, mengintegrasikan *library* bersama `android-core:v0.1.0` via JitPack, dan menyelaraskan toolchain serta CI/CD.
+
+### Diubah
+- **Standarisasi Package & Application ID (`com.massbim.massprint`):** Rename menyeluruh *namespace*, `applicationId`, struktur direktori *source* & *test*, seluruh deklarasi `package`/`import`/FQN, `res/xml/printservice.xml`, string `ACTION_*` internal di `JustInTimePermissionHelper` dan `MassPrintForegroundService`, serta referensi rilis di `release.yml` dan dokumentasi.
+- **Integrasi Library Bersama (`com.github.bimofakot:android-core:v0.1.0`):** Memakai `CrashRecoveryManager` terpusat dari paket `com.massbim.core.common.crash` via JitPack dan menghapus folder lokal `core/crash/`.
+- **Penyelarasan Toolchain & CI/CD:** Pembaruan ke Gradle `9.9.4`, AGP `9.5.3`, Kotlin `2.5.0`, Compose BOM `2026.12.00`, Coroutines `1.11.0`, `minSdk 26`, `targetSdk/compileSdk 37`, JDK `17`, serta pemisahan workflow `.github/workflows/ci.yml` dan `release.yml`.
+- **Konsistensi Versi:** Pembaruan `versionCode = 601` dan `versionName = "0.6.1"` di `app/build.gradle.kts`, `AppVersionInfo`, `ChangelogCatalog`, `version.json`, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -135,7 +147,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.6.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/bimofakot/mass-print/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/bimofakot/mass-print/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/bimofakot/mass-print/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/bimofakot/mass-print/compare/v0.3.0...v0.4.0

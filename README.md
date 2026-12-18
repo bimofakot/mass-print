@@ -10,8 +10,11 @@
   <a href="https://github.com/bimofakot/mass-print/releases">
     <img src="https://img.shields.io/github/downloads/bimofakot/mass-print/total?label=Total%20Unduhan&color=0D9488&style=for-the-badge" alt="Total Unduhan" />
   </a>
-  <a href="https://github.com/bimofakot/mass-print/actions/workflows/ci-release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-print/ci-release.yml?branch=main&label=CI%2FCD%20Rilis&color=F59E0B&style=for-the-badge" alt="Status CI/CD" />
+  <a href="https://github.com/bimofakot/mass-print/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-print/ci.yml?branch=main&label=CI%20Build&color=2563EB&style=for-the-badge" alt="Status CI Build" />
+  </a>
+  <a href="https://github.com/bimofakot/mass-print/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-print/release.yml?branch=main&label=Rilis%20APK&color=F59E0B&style=for-the-badge" alt="Status Rilis APK" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/github/license/bimofakot/mass-print?label=Lisensi&color=0F172A&style=for-the-badge" alt="Lisensi Apache-2.0" />
@@ -30,11 +33,11 @@
 
 ## Mengapa Mass Print?
 
-**Mass Print** (`com.massprint.massbim`) adalah aplikasi cetak seluler Android yang ringan, berbahasa Indonesia penuh, dan dirancang khusus untuk kebutuhan cetak nyata masyarakat Indonesia—mulai dari surat dinas **F4 (Folio 215 × 330 mm)**, tugas **A4**, foto **A6 (4×6)**, kartu **KTP**, hingga struk **Thermal 58 mm / 80 mm**.
+**Mass Print** (`com.massbim.massprint`) adalah aplikasi cetak seluler Android yang ringan, berbahasa Indonesia penuh, dan dirancang khusus untuk kebutuhan cetak nyata masyarakat Indonesia—mulai dari surat dinas **F4 (Folio 215 × 330 mm)**, tugas **A4**, foto **A6 (4×6)**, kartu **KTP**, hingga struk **Thermal 58 mm / 80 mm**.
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.6.0`):** Versi `0.6.0` menghadirkan **Pengaturan 5 Kelompok Persisten** (`filesDir/settings.json`), **OemQuirkManager** (pintasan OTG OPPO/Vivo/Realme, panduan baterai HyperOS/MIUI Xiaomi, jeda USB 150 ms Samsung) beserta **Bantuan 3 Langkah Canvas**, **In-App Changelog ("Apa yang Baru")**, dan **Layar Lapor Masalah** (`report.massbim.my.id`) lengkap dengan **Crash Recovery**—melengkapi **Driver On-Demand GitHub CDN**, **Menu Cetak Sistem Android (`PrintService`)**, serta **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.6.1`):** Versi `0.6.1` menstandarkan identitas paket ke `com.massbim.massprint`, mengintegrasikan modul bersama `com.github.bimofakot:android-core:v0.1.0` (`CrashRecoveryManager`) via JitPack, dan menyelaraskan toolchain modern (**Gradle 9.9.4**, **AGP 9.5.3**, **Kotlin 2.5.0**, **minSdk 26**, **targetSdk/compileSdk 37**)—melengkapi **Pengaturan 5 Kelompok Persisten**, **OemQuirkManager**, **In-App Changelog ("Apa yang Baru")**, **Layar Lapor Masalah** (`report.massbim.my.id`), **Driver On-Demand GitHub CDN**, **Menu Cetak Sistem Android (`PrintService`)**, serta **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -84,9 +87,9 @@ flowchart LR
     C --> D{"Router Protokol &<br/>Driver CDN (SHA-256)"}
 
     D -->|"Simulasi"| S["Mode Simulasi Lokal<br/>(Epson L350 & Thermal 58mm)"]
-    D -->|"Aktif v0.6.0"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
-    D -->|"Aktif v0.6.0"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
-    D -->|"Aktif v0.6.0"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
+    D -->|"Aktif v0.6.1"| U["USB OTG Class 7<br/>(IPP-USB, ESC/P2, IVEC, PCL/SPL)"]
+    D -->|"Aktif v0.6.1"| BT["Bluetooth Classic & BLE<br/>(ESC/POS & TSPL)"]
+    D -->|"Aktif v0.6.1"| WF["Wi-Fi Lokal NsdManager<br/>(IPP PWG Raster / PDF)"]
 ```
 
 ---
@@ -107,12 +110,14 @@ Anda tidak perlu mengerti pemrograman untuk mencoba **Mass Print** di ponsel And
 
 | Komponen | Spesifikasi |
 | :--- | :--- |
-| **Package ID** | `com.massprint.massbim` |
-| **Bahasa Pemrograman** | Pure Kotlin `2.5.0` *(katalog build aktif saat ini berjalan pada jalur Kotlin `2.4.21` yang kompatibel)* |
+| **Package / Application ID** | `com.massbim.massprint` |
+| **Toolchain Build** | Gradle `9.9.4` • AGP `9.5.3` • JDK `17` |
+| **Bahasa Pemrograman** | Pure Kotlin `2.5.0` • Coroutines `1.11.0` |
+| **Library Bersama** | `com.github.bimofakot:android-core:v0.1.0` (via JitPack) |
 | **Antarmuka UI** | Jetpack Compose BOM `2026.12.00` / Material 3 `1.5.0` (Edge-to-Edge & Window Size Classes) |
-| **Minimum Android** | `minSdk 24` (Android 7.0 Nougat) |
-| **Target SDK** | `targetSdk 36` |
-| **Compile SDK** | `compileSdk 37` |
+| **Minimum Android** | `minSdk 26` (Android 8.0 Oreo) |
+| **Target SDK** | `targetSdk 37` |
+| **Compile SDK** | `compileSdk 37` (minor API 1) |
 | **Target Jejak Memori** | Ringan (`RAM < 15 MB` untuk inti pengelola antrean & raster strip) |
 | **Lisensi** | Apache License 2.0 |
 

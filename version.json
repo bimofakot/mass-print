@@ -1,7 +1,7 @@
 {
-  "versionCode": 600,
-  "versionName": "0.6.0",
-  "changelogId": "Rilis v0.6.0: Menu Pengaturan 5 Kelompok persisten (filesDir/settings.json), OemQuirkManager + Bantuan 3 Langkah berilustrasi Canvas, In-App Changelog (Apa yang Baru) gradien Cobalt-Teal, serta Lapor Masalah ke report.massbim.my.id lengkap dengan anti-spam, kompresi hingga 3 foto <= 500 KB, fallback email, dan Crash Recovery.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.6.0.apk",
+  "versionCode": 601,
+  "versionName": "0.6.1",
+  "changelogId": "Rilis v0.6.1: Penyelarasan package, namespace, dan applicationId ke com.massbim.massprint, integrasi library bersama android-core:v0.1.0 via JitPack, serta pembaruan toolchain ke Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, minSdk 26, dan targetSdk/compileSdk 37.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.6.1.apk",
   "sha256": ""
 }
