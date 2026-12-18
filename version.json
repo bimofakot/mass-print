@@ -1,7 +1,7 @@
 {
-  "versionCode": 900,
-  "versionName": "0.9.0",
-  "changelogId": "Rilis v0.9.0: Kartu koneksi printer universal Material 3 di Beranda, pratinjau bebas semua ukuran kertas tanpa printer terhubung, serta penghapusan total Mode Simulasi dan pembersihan kode mati (zero compiler warnings).",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.9.0.apk",
+  "versionCode": 1000,
+  "versionName": "0.10.0",
+  "changelogId": "Rilis v0.10.0: Dukungan Scanner Hardware Standar Universal (eSCL / AirScan) lewat Wi-Fi (_uscan._tcp / IP manual) dan kabel USB OTG (IPP-over-USB Class 7 Protocol 4), mendukung Kaca Datar & ADF multi-halaman ke alur Scan-lalu-Cetak.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.10.0.apk",
   "sha256": ""
 }

@@ -10,6 +10,12 @@ import com.massbim.massprint.converter.ImportOutcome
 import com.massbim.massprint.core.workspace.AppServices
 import com.massbim.massprint.core.workspace.PaperSize
 import com.massbim.massprint.core.workspace.PrintDocument
+import com.massbim.massprint.scanner.escl.DiscoveredEsclScanner
+import com.massbim.massprint.scanner.escl.EsclColorMode
+import com.massbim.massprint.scanner.escl.EsclDiscoveryState
+import com.massbim.massprint.scanner.escl.EsclInputSource
+import com.massbim.massprint.scanner.escl.EsclScanProgress
+import com.massbim.massprint.scanner.escl.EsclScanSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +36,11 @@ enum class ScanWorkflowStage {
     REVIEW_PAGES,
 }
 
+enum class ScanInputTab(val label: String) {
+    CAMERA("Kamera HP"),
+    HARDWARE_ESCL("Scanner eSCL"),
+}
+
 data class PendingScanEdit(
     val rawFilePath: String,
     val autoDetectedQuad: DetectedQuad,
@@ -45,11 +56,16 @@ data class PendingScanEdit(
 
 data class ScanUiState(
     val stage: ScanWorkflowStage = ScanWorkflowStage.CAPTURE,
+    val inputTab: ScanInputTab = ScanInputTab.CAMERA,
     val torchEnabled: Boolean = false,
     val liveDetectedQuad: DetectedQuad? = null,
     val pendingEdit: PendingScanEdit? = null,
     val scannedPages: List<ScannedPageItem> = emptyList(),
     val targetPaperSize: PaperSize = PaperSize.A4,
+    val hardwareDiscovery: EsclDiscoveryState = EsclDiscoveryState(),
+    val hardwareSettings: EsclScanSettings = EsclScanSettings(),
+    val isHardwareScanning: Boolean = false,
+    val hardwareProgress: EsclScanProgress? = null,
     val isBusy: Boolean = false,
     val busyMessage: String = "",
     val errorMessage: String? = null,
@@ -58,6 +74,7 @@ data class ScanUiState(
 
 class ScanViewModel(application: Application) : AndroidViewModel(application) {
     private val workspace = AppServices.workspace(application)
+    private val esclManager = AppServices.esclScannerManager(application)
     private var scanSessionJobId: String = workspace.newJobId()
 
     private val _uiState = MutableStateFlow(ScanUiState())
@@ -66,9 +83,24 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     private val isAnalyzingFrame = AtomicBoolean(false)
     private var lastAnalysisMillis: Long = 0L
     private var previewRenderJob: Job? = null
+    private var hardwareScanJob: Job? = null
 
     init {
         workspace.protectJob(scanSessionJobId)
+        viewModelScope.launch {
+            esclManager.discoveryState.collect { discovery ->
+                _uiState.update { state ->
+                    val syncedSettings = reconcileSettingsWithCapabilities(
+                        current = state.hardwareSettings.copy(paperSize = state.targetPaperSize),
+                        scanner = discovery.selectedScanner,
+                    )
+                    state.copy(
+                        hardwareDiscovery = discovery,
+                        hardwareSettings = syncedSettings,
+                    )
+                }
+            }
+        }
     }
 
     fun createCaptureTempFile(): File {
@@ -489,16 +521,218 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTargetPaperSize(paperSize: PaperSize) {
-        _uiState.update { it.copy(targetPaperSize = paperSize) }
+        _uiState.update {
+            it.copy(
+                targetPaperSize = paperSize,
+                hardwareSettings = it.hardwareSettings.copy(paperSize = paperSize),
+            )
+        }
+    }
+
+    fun selectInputTab(tab: ScanInputTab) {
+        _uiState.update {
+            it.copy(
+                stage = ScanWorkflowStage.CAPTURE,
+                inputTab = tab,
+                torchEnabled = if (tab != ScanInputTab.CAMERA) false else it.torchEnabled,
+            )
+        }
+        if (tab == ScanInputTab.HARDWARE_ESCL) {
+            refreshHardwareUsbScanners()
+        }
+    }
+
+    fun startAddingFromHardwareScanner() {
+        selectInputTab(ScanInputTab.HARDWARE_ESCL)
+    }
+
+    fun refreshHardwareUsbScanners() {
+        esclManager.refreshUsbScanners()
+        val selected = esclManager.discoveryState.value.selectedScanner
+        if (selected != null && !selected.needsPermission && selected.capabilities == null) {
+            viewModelScope.launch {
+                esclManager.loadCapabilities(selected)
+            }
+        }
+    }
+
+    fun requestHardwareUsbPermission(scanner: DiscoveredEsclScanner) {
+        if (!esclManager.requestUsbPermission(scanner)) {
+            _uiState.update { it.copy(errorMessage = "Perangkat USB scanner tidak lagi terhubung.") }
+        }
+    }
+
+    fun scanHardwareWifiScanners(preferSystemPicker: Boolean = true) {
+        viewModelScope.launch {
+            val found = esclManager.scanWifiScanners(preferSystemPicker = preferSystemPicker)
+            val target = esclManager.discoveryState.value.selectedScanner ?: found.firstOrNull()
+            if (target != null && target.capabilities == null) {
+                esclManager.loadCapabilities(target)
+            }
+        }
+    }
+
+    fun addManualEsclWifiScanner(host: String, port: Int, name: String?) {
+        val cleanHost = host.trim()
+        if (cleanHost.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Masukkan alamat IP scanner Wi-Fi yang valid.") }
+            return
+        }
+        val added = esclManager.addManualWifiScanner(cleanHost, port, name)
+        viewModelScope.launch {
+            esclManager.loadCapabilities(added)
+        }
+    }
+
+    fun selectHardwareScanner(scannerId: String) {
+        esclManager.selectScanner(scannerId)
+        val scanner = esclManager.discoveryState.value.scanners.firstOrNull { it.id == scannerId }
+        if (scanner != null && !scanner.needsPermission && scanner.capabilities == null) {
+            viewModelScope.launch {
+                esclManager.loadCapabilities(scanner)
+            }
+        }
+    }
+
+    fun refreshSelectedScannerCapabilities() {
+        val scanner = esclManager.discoveryState.value.selectedScanner ?: return
+        if (scanner.needsPermission) {
+            requestHardwareUsbPermission(scanner)
+            return
+        }
+        viewModelScope.launch {
+            val result = esclManager.loadCapabilities(scanner)
+            result.onFailure { err ->
+                _uiState.update {
+                    it.copy(errorMessage = err.message ?: "Gagal membaca kemampuan scanner eSCL.")
+                }
+            }
+        }
+    }
+
+    fun updateHardwareInputSource(source: EsclInputSource) {
+        _uiState.update {
+            it.copy(hardwareSettings = it.hardwareSettings.copy(inputSource = source))
+        }
+    }
+
+    fun updateHardwareColorMode(mode: EsclColorMode) {
+        _uiState.update {
+            it.copy(hardwareSettings = it.hardwareSettings.copy(colorMode = mode))
+        }
+    }
+
+    fun updateHardwareResolution(dpi: Int) {
+        _uiState.update {
+            it.copy(hardwareSettings = it.hardwareSettings.copy(resolutionDpi = dpi))
+        }
+    }
+
+    fun startHardwareScan() {
+        val state = _uiState.value
+        if (state.isHardwareScanning || state.isBusy) return
+        val scanner = state.hardwareDiscovery.selectedScanner
+        if (scanner == null) {
+            _uiState.update {
+                it.copy(errorMessage = "Pilih atau cari scanner Wi-Fi / USB eSCL terlebih dahulu.")
+            }
+            return
+        }
+        if (scanner.needsPermission) {
+            requestHardwareUsbPermission(scanner)
+            return
+        }
+
+        hardwareScanJob?.cancel()
+        hardwareScanJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isHardwareScanning = true,
+                    hardwareProgress = EsclScanProgress("Menghubungi ${scanner.displayName}..."),
+                    errorMessage = null,
+                )
+            }
+            val result = esclManager.executeScanJob(
+                scanner = scanner,
+                settings = state.hardwareSettings.copy(paperSize = state.targetPaperSize),
+                workspace = workspace,
+                jobId = scanSessionJobId,
+                onProgress = { progress ->
+                    _uiState.update { cur -> cur.copy(hardwareProgress = progress) }
+                },
+            )
+            result.onSuccess { newPages ->
+                _uiState.update { cur ->
+                    val merged = cur.scannedPages + newPages
+                    cur.copy(
+                        isHardwareScanning = false,
+                        hardwareProgress = null,
+                        scannedPages = merged,
+                        stage = ScanWorkflowStage.REVIEW_PAGES,
+                        statusMessage = "Berhasil memindai ${newPages.size} halaman dari ${scanner.displayName}.",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        isHardwareScanning = false,
+                        hardwareProgress = null,
+                        errorMessage = err.message ?: "Gagal memindai dokumen dari scanner hardware.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelHardwareScan() {
+        hardwareScanJob?.cancel()
+        hardwareScanJob = null
+        _uiState.update {
+            it.copy(
+                isHardwareScanning = false,
+                hardwareProgress = null,
+                statusMessage = "Pemindaian scanner hardware dibatalkan.",
+            )
+        }
+    }
+
+    private fun reconcileSettingsWithCapabilities(
+        current: EsclScanSettings,
+        scanner: DiscoveredEsclScanner?,
+    ): EsclScanSettings {
+        val caps = scanner?.capabilities ?: return current
+        val validSources = caps.availableInputSources()
+        val safeSource = if (current.inputSource in validSources) current.inputSource else validSources.first()
+        val validColors = caps.supportedColorModes
+        val safeColor = if (current.colorMode in validColors) current.colorMode else validColors.first()
+        val validDpis = caps.supportedResolutionsDpi
+        val safeDpi = if (current.resolutionDpi in validDpis) {
+            current.resolutionDpi
+        } else {
+            validDpis.minByOrNull { kotlin.math.abs(it - current.resolutionDpi) } ?: 300
+        }
+        return current.copy(
+            inputSource = safeSource,
+            colorMode = safeColor,
+            resolutionDpi = safeDpi,
+            documentFormat = caps.preferredDocumentFormat(),
+        )
     }
 
     fun clearSession() {
+        hardwareScanJob?.cancel()
+        hardwareScanJob = null
         val oldJobId = scanSessionJobId
         workspace.unprotectJob(oldJobId)
         scanSessionJobId = workspace.newJobId()
         workspace.protectJob(scanSessionJobId)
         _uiState.update {
-            ScanUiState(targetPaperSize = it.targetPaperSize)
+            ScanUiState(
+                inputTab = it.inputTab,
+                targetPaperSize = it.targetPaperSize,
+                hardwareDiscovery = it.hardwareDiscovery,
+                hardwareSettings = it.hardwareSettings,
+            )
         }
         viewModelScope.launch {
             workspace.cleanupOldJobs(keepJobId = scanSessionJobId)

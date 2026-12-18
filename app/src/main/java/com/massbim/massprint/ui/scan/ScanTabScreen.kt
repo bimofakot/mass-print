@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Scanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -81,6 +82,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -120,6 +124,7 @@ import com.massbim.massprint.scanner.DetectedQuad
 import com.massbim.massprint.scanner.PendingScanEdit
 import com.massbim.massprint.scanner.ScanDocumentAlgorithms
 import com.massbim.massprint.scanner.ScanFilterMode
+import com.massbim.massprint.scanner.ScanInputTab
 import com.massbim.massprint.scanner.ScanUiState
 import com.massbim.massprint.scanner.ScanViewModel
 import com.massbim.massprint.scanner.ScanWorkflowStage
@@ -190,34 +195,101 @@ fun ScanTabScreen(
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState.stage) {
             ScanWorkflowStage.CAPTURE -> {
-                if (!hasCameraPermission) {
-                    CameraPermissionPromptView(
-                        scannedPageCount = uiState.scannedPages.size,
-                        onRequestPermission = {
-                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                        },
-                        onPickFromGallery = {
-                            galleryPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        SingleChoiceSegmentedButtonRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            ScanInputTab.entries.forEachIndexed { index, tab ->
+                                SegmentedButton(
+                                    selected = uiState.inputTab == tab,
+                                    onClick = { scanViewModel.selectInputTab(tab) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = ScanInputTab.entries.size,
+                                    ),
+                                    icon = {
+                                        SegmentedButtonDefaults.Icon(active = uiState.inputTab == tab) {
+                                            Icon(
+                                                imageVector = if (tab == ScanInputTab.CAMERA) {
+                                                    Icons.Filled.CameraAlt
+                                                } else {
+                                                    Icons.Filled.Scanner
+                                                },
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("scan_mode_${tab.name.lowercase()}"),
+                                ) {
+                                    Text(tab.label, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) {
+                        if (uiState.inputTab == ScanInputTab.HARDWARE_ESCL) {
+                            HardwareScannerStage(
+                                uiState = uiState,
+                                onScanWifi = scanViewModel::scanHardwareWifiScanners,
+                                onRefreshUsb = scanViewModel::refreshHardwareUsbScanners,
+                                onRequestUsbPermission = scanViewModel::requestHardwareUsbPermission,
+                                onAddManualWifi = scanViewModel::addManualEsclWifiScanner,
+                                onSelectScanner = scanViewModel::selectHardwareScanner,
+                                onRefreshCapabilities = scanViewModel::refreshSelectedScannerCapabilities,
+                                onSelectInputSource = scanViewModel::updateHardwareInputSource,
+                                onSelectColorMode = scanViewModel::updateHardwareColorMode,
+                                onSelectResolution = scanViewModel::updateHardwareResolution,
+                                onSelectPaperSize = scanViewModel::setTargetPaperSize,
+                                onStartScan = scanViewModel::startHardwareScan,
+                                onCancelScan = scanViewModel::cancelHardwareScan,
+                                onOpenReview = scanViewModel::openReviewPages,
+                                onShowMessage = onShowMessage,
                             )
-                        },
-                        onOpenReview = scanViewModel::openReviewPages,
-                    )
-                } else {
-                    CameraScannerViewfinderStage(
-                        torchEnabled = uiState.torchEnabled,
-                        liveDetectedQuad = uiState.liveDetectedQuad,
-                        scannedPageCount = uiState.scannedPages.size,
-                        scanViewModel = scanViewModel,
-                        onToggleTorch = scanViewModel::toggleTorch,
-                        onOpenGallery = {
-                            galleryPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        } else if (!hasCameraPermission) {
+                            CameraPermissionPromptView(
+                                scannedPageCount = uiState.scannedPages.size,
+                                onRequestPermission = {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                },
+                                onPickFromGallery = {
+                                    galleryPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                onOpenReview = scanViewModel::openReviewPages,
                             )
-                        },
-                        onOpenReview = scanViewModel::openReviewPages,
-                        onCaptureError = { msg -> onShowMessage(msg) },
-                    )
+                        } else {
+                            CameraScannerViewfinderStage(
+                                torchEnabled = uiState.torchEnabled,
+                                liveDetectedQuad = uiState.liveDetectedQuad,
+                                scannedPageCount = uiState.scannedPages.size,
+                                scanViewModel = scanViewModel,
+                                onToggleTorch = scanViewModel::toggleTorch,
+                                onOpenGallery = {
+                                    galleryPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                onOpenReview = scanViewModel::openReviewPages,
+                                onCaptureError = { msg -> onShowMessage(msg) },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -247,7 +319,8 @@ fun ScanTabScreen(
                 }
                 ScanReviewPagesStage(
                     uiState = uiState,
-                    onAddFromCamera = scanViewModel::startAddingAnotherPage,
+                    onAddFromCamera = { scanViewModel.selectInputTab(ScanInputTab.CAMERA) },
+                    onAddFromHardware = scanViewModel::startAddingFromHardwareScanner,
                     onAddFromGallery = {
                         galleryPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -916,6 +989,7 @@ private fun ScanCropAndFilterStage(
 private fun ScanReviewPagesStage(
     uiState: ScanUiState,
     onAddFromCamera: () -> Unit,
+    onAddFromHardware: () -> Unit,
     onAddFromGallery: () -> Unit,
     onEditPage: (String) -> Unit,
     onMovePage: (String, Int) -> Unit,
@@ -964,7 +1038,7 @@ private fun ScanReviewPagesStage(
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    text = "Gabungkan jadi PDF untuk Pratinjau, Simpan, atau Cetak.",
+                                    text = "Gabungkan hasil Kamera & Scanner Hardware jadi PDF siap cetak.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1002,9 +1076,20 @@ private fun ScanReviewPagesStage(
                                     .heightIn(min = accessibility.minButtonHeight)
                                     .testTag("scan_add_more_button"),
                             ) {
-                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                Text("Scan Lagi")
+                                Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(4.dp))
+                                Text("Kamera", maxLines = 1)
+                            }
+                            FilledTonalButton(
+                                onClick = onAddFromHardware,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = accessibility.minButtonHeight)
+                                    .testTag("scan_add_hardware_button"),
+                            ) {
+                                Icon(Icons.Filled.Scanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(4.dp))
+                                Text("Scanner", maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = onAddFromGallery,
@@ -1013,8 +1098,8 @@ private fun ScanReviewPagesStage(
                                     .heightIn(min = accessibility.minButtonHeight),
                             ) {
                                 Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                Text("Dari Galeri")
+                                Spacer(Modifier.size(4.dp))
+                                Text("Galeri", maxLines = 1)
                             }
                         }
                     }

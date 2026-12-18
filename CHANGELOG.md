@@ -7,8 +7,27 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- **`v0.10.0`:** Dukungan scanner hardware standar universal (**eSCL / AirScan** via Wi-Fi `_uscan._tcp` & USB IPP-over-USB `Class 7 Protocol 4`) serta alur *Scan-lalu-Cetak*.
-- **`v1.0.0`:** Tuning R8 (`proguard-rules.pro`), audit penuh `AndroidManifest.xml`, dan rilis stabil publik.
+- **`v1.0.0`:** Tuning R8 (`proguard-rules.pro`), audit penuh `AndroidManifest.xml`, keamanan broadcast/FileProvider, dan rilis stabil publik.
+
+---
+
+## [0.10.0] - 2026-12-18
+
+Rilis **Tahap 10** yang menghadirkan **Scanner Hardware Standar Universal (`eSCL / AirScan`)** melalui Wi-Fi (`_uscan._tcp`) maupun kabel USB OTG (`IPP-over-USB Class 7 / Protocol 4`), serta menghubungkannya langsung ke alur **Scan-lalu-Cetak** multi-halaman.
+
+### Ditambahkan
+- **Protokol & Transport eSCL / AirScan (`EsclModelsAndXml`, `EsclHardwareTransport`, `EsclScannerManager`):**
+  - Penemuan scanner Wi-Fi lokal berbasis `NsdManager` System Picker (`FLAG_SHOW_PICKER`) dan fallback mDNS `_uscan._tcp`, ditambah dialog **Input IP** manual untuk koneksi LAN langsung.
+  - Dukungan kabel USB OTG via antarmuka **IPP-over-USB (`Class 7 / SubClass 1 / Protocol 4`)** melalui `UsbManager` dengan klaim antarmuka selektif dan pemantauan pasang/cabut USB otomatis.
+  - Negosiasi kemampuan (`GET /eSCL/ScannerCapabilities`), pembacaan status (`GET /eSCL/ScannerStatus`), pembuatan pekerjaan (`POST /eSCL/ScanJobs`), pengambilan multi-halaman (`GET <jobLocation>/NextDocument` untuk `image/jpeg`, `image/png`, maupun rasterisasi `application/pdf` via `PdfStripSource`), serta pembatalan bersih (`DELETE <jobLocation>`).
+- **Antarmuka Pemindai Hardware di Tab Scan (`HardwareScannerStage` + `ScanTabScreen`):**
+  - Pemilih mode **`Kamera HP`** dan **`Scanner eSCL`** di bagian atas Tab Scan (tetap dapat diakses penuh meski pengguna tidak memberikan izin kamera).
+  - Kontrol sumber dokumen dinamis (**Kaca Datar**, **ADF 1 Sisi**, **ADF Bolak-Balik**), mode warna (**Berwarna**, **Abu-abu**, **Hitam-Putih**), resolusi **DPI**, dan ukuran kertas target (**A4**, **F4**, **A6**).
+- **Alur *Scan-lalu-Cetak* Multi-Halaman:** Halaman dari scanner hardware otomatis tersimpan di `DocumentWorkspace` ke daftar halaman terpadu `ScanReviewPagesStage`, dapat digabung bersama hasil CameraX atau Galeri, disusun ulang, diekspor menjadi PDF lokal, lalu langsung dikirim ke **Pratinjau & Cetak**, **Simpan PDF**, atau **+ Massal**.
+- **Pengujian Unit & Robolectric (`EsclScannerTest`):** Verifikasi parser XML `ScannerCapabilities` & `ScannerStatus`, pembangun `ScanSettings` dengan batas 1/300 inci Platen/ADF, dekoder HTTP/1.1 (`Content-Length` & `Transfer-Encoding: chunked`), penarikan multi-halaman ADF hingga `404 Not Found` ke PDF `DocumentWorkspace`, serta pencocokan antarmuka USB `Class 7 / SubClass 1 / Protocol 4`.
+
+### Diperbarui
+- Pembaruan versi aplikasi ke `0.10.0` (`versionCode = 1000`) di `app/build.gradle.kts`, `AppVersionInfo`, `ChangelogCatalog`, `version.json`, `ROADMAP.md`, dan `README.md`.
 
 ---
 
@@ -213,7 +232,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.9.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/bimofakot/mass-print/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/bimofakot/mass-print/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/bimofakot/mass-print/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/bimofakot/mass-print/compare/v0.6.1...v0.7.0

@@ -96,7 +96,7 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
     - Layar Pratinjau tetap mengizinkan uji tata letak dokumen/kertas (A4, F4, A6, Thermal 58/80mm) secara bebas meski belum ada printer tersambung; menekan **Cetak** tanpa printer aktif akan membuka pemilih printer fisik.
   - **Clean Code & Zero Warning:** Pembersihan kode mati (*dead code*) serta penyelesaian seluruh *warning* Kotlin `2.5.0` dan Compose BOM `2026.12.00`.
 
-- [ ] **v0.10.0 (`versionCode: 1000`) — Scanner Hardware Standar Universal (`eSCL / AirScan`) & Alur *Scan-lalu-Cetak***
+- [x] **v0.10.0 (`versionCode: 1000`) — Scanner Hardware Standar Universal (`eSCL / AirScan`) & Alur *Scan-lalu-Cetak***
   - Dukungan scanner hardware lintas merek berbasis protokol terbuka **eSCL / AirScan**:
     - Wi-Fi mDNS (`_uscan._tcp` via `NsdManager`) + HTTP/XML (`/eSCL/ScannerCapabilities`, `/eSCL/ScannerStatus`, `POST /eSCL/ScanJobs`, pengambilan dokumen).
     - USB kabel lewat **IPP-over-USB (`Class 7 / SubClass 1 / Protocol 4`)** pada perangkat multifungsi modern yang mendukung `/eSCL/`.

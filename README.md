@@ -37,7 +37,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.9.0`):** Versi `0.9.0` menghapus total Mode Simulasi, memperkenalkan **Kartu Koneksi Printer Universal (Material 3)** di Beranda (*USB OTG*, *Bluetooth*, *Wi-Fi IPP*), mengizinkan **Pratinjau & uji tata letak semua ukuran kertas secara bebas** meski printer belum terhubung, serta menuntaskan pembersihan *dead code*—melengkapi **Tab Scan Kamera Pure Kotlin (Bebas GMS)**, **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Pengaturan 5 Kelompok**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, dan **Mesin Cetak Hardware Universal Pure Kotlin**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v0.10.0`):** Versi `0.10.0` menghadirkan **Scanner Hardware Standar Universal (`eSCL / AirScan`)** melalui Wi-Fi (`_uscan._tcp`) dan kabel USB OTG (**IPP-over-USB** `Class 7 / Protocol 4`) lengkap dengan dukungan Kaca Datar, **ADF 1 Sisi / Bolak-Balik**, dan alur terpadu ***Scan-lalu-Cetak***—melengkapi **Kartu Koneksi Printer Universal**, **Tab Scan Kamera Pure Kotlin (Bebas GMS)**, **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Pengaturan 5 Kelompok**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, dan **Mesin Cetak Hardware Universal**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
 
 ---
 
@@ -57,7 +57,9 @@ Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokume
 - **Mode Ramah Lansia & Tema Adaptif:** Tersedia opsi tipografi lebih besar, tombol berjarak lega, tema Terang/Gelap/Sistem, dan dukungan Dynamic Color Android 12+.
 - **Driver On-Demand & Menu Cetak Sistem (`PrintService`):** Otomatis memeriksa cache offline `filesDir/drivers/` dan mengunduh profil printer terverifikasi **SHA-256** (`< 200 KB`) dari GitHub CDN saat dibutuhkan, serta muncul langsung di dialog **Cetak** sistem Android (WhatsApp, Chrome, Galeri).
 - **Pengaturan 5 Kelompok, Panduan OEM & Apa yang Baru:** Kendali cetak bawaan persisten (`filesDir/settings.json`), pintasan OTG/Baterai per merek HP (`OemQuirkManager`), bantuan 3 langkah berilustrasi Canvas, timeline *In-App Changelog*, serta pelaporan kendala aman ke `report.massbim.my.id` lengkap dengan pemulihan crash.
-- **Pemindai Kamera Dokumen (Tab Scan Pure Kotlin & Bebas GMS):** Pindai berkas fisik langsung lewat **CameraX** (izin `CAMERA` *just-in-time*, *tap-to-focus*, dan lampu kilat) dengan deteksi tepi kertas Sobel, editor 4 titik sudut manual, perataan perspektif `Matrix.setPolyToPoly`, penjernihan teks *Bradley & Roth Integral Thresholding* + *Putihkan Latar*, rotasi 90°, dan ekspor PDF multi-halaman ke Pratinjau atau Antrean Massal.
+- **Pemindai Dokumen Dual-Mode (Kamera HP & Scanner Hardware `eSCL / AirScan`):**
+  - **Kamera Pure Kotlin (Bebas GMS):** Pindai langsung lewat **CameraX** dengan deteksi tepi kertas Sobel, editor 4 titik sudut manual, perataan perspektif `Matrix.setPolyToPoly`, penjernihan *Bradley & Roth Integral Thresholding*, dan rotasi 90°.
+  - **Scanner Hardware Universal (`eSCL / AirScan`):** Temukan scanner lintas merek lewat Wi-Fi (`_uscan._tcp` / Input IP) maupun kabel USB OTG (**IPP-over-USB Class 7 / Protocol 4**), pilih Kaca Datar / ADF 1 Sisi / ADF Bolak-Balik, mode warna, serta DPI, lalu gabungkan ke PDF untuk langsung masuk ke alur ***Scan-lalu-Cetak*** (Pratinjau, Simpan PDF, atau Antrean Massal).
 - **Cetak Massal (Batch Queue):** Antrean cetak berurutan untuk banyak PDF, dokumen `.docx`/`.xlsx`, foto, dan label resi sekaligus (termasuk dari kiriman `ACTION_SEND_MULTIPLE`), lengkap dengan pengaturan kertas/warna/salinan per item, ubah urutan, progres langsung, dan pembatalan per antrean.
 - **Auto-Update In-App Resmi (GitHub Releases):** Pemeriksaan rilis otomatis dengan titik indikator Teal, unduhan APK terukur ke `cacheDir/updates/`, verifikasi keamanan **SHA-256**, serta pemasangan mulus via `PackageInstaller.Session`.
 - **Kartu Koneksi Universal & Riwayat Cetak Persisten:** Menyajikan status koneksi USB OTG, Bluetooth, dan Wi-Fi secara jujur lewat pemilih printer terpusat, mengizinkan pratinjau bebas semua ukuran kertas tanpa printer tersambung, serta mencatat riwayat pencetakan lokal lengkap dengan **Cetak Ulang**.
@@ -85,7 +87,8 @@ Arsitektur mesin cetak Mass Print dirancang modular untuk menangani beragam jeni
 
 ```mermaid
 flowchart LR
-    A["Sumber Berkas, Tab Scan Kamera & Menu Sistem<br/>(CameraX, WhatsApp, Chrome, PDF, Foto, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
+    S["Scanner Hardware eSCL<br/>(Wi-Fi _uscan._tcp & IPP-over-USB)"] -->|"JPEG / PDF Multi-Halaman"| A
+    A["Sumber Berkas, Tab Scan & Menu Sistem<br/>(CameraX, Scanner, WhatsApp, PDF, Studio)"] --> B["Pratinjau & Filter Visual<br/>(Smart Guard F4, Kontras, N-up)"]
     B --> C["Mesin Raster & Tata Letak<br/>(Margin, DPI, Strip 256px, Dithering)"]
     C --> D{"Router Protokol &<br/>Driver CDN (SHA-256)"}
 

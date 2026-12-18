@@ -43,6 +43,30 @@ object ChangelogCatalog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionCode = 1000,
+            versionName = "0.10.0",
+            dateLabel = "18 Desember 2026",
+            headline = "Scanner Hardware Standar Universal (eSCL / AirScan) & Scan-lalu-Cetak",
+            summary = "Rilis Tahap 10 yang menambahkan dukungan scanner hardware lintas merek berbasis protokol terbuka eSCL / AirScan melalui Wi-Fi maupun kabel USB OTG, langsung terhubung ke alur Scan-lalu-Cetak.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Scanner Wi-Fi AirScan (_uscan._tcp) & IP Manual",
+                    detail = "Menemukan scanner dan printer multifungsi di Wi-Fi lokal melalui NsdManager System Picker / mDNS, membaca kemampuan kaca datar atau ADF (/eSCL/ScannerCapabilities), dan memilih DPI serta mode warna secara dinamis.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.FITUR_BARU,
+                    title = "Dukungan Kabel IPP-over-USB (Class 7 / Protocol 4)",
+                    detail = "Memindai dokumen langsung lewat kabel USB OTG pada perangkat multifungsi modern tanpa driver vendor tertutup, lengkap dengan izin USB Just-in-Time dan kontrol pembatalan job.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Alur Multi-Halaman ADF & Scan-lalu-Cetak Terpadu",
+                    detail = "Mengambil banyak lembar dari ADF 1 Sisi / Bolak-Balik maupun PDF/JPEG hasil scanner ke DocumentWorkspace, menggabungkannya dengan halaman kamera HP, lalu langsung masuk ke Pratinjau & Cetak, Simpan PDF, atau Antrean Massal.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionCode = 900,
             versionName = "0.9.0",
             dateLabel = "18 Desember 2026",

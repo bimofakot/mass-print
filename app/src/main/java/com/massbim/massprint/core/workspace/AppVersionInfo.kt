@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.core.content.pm.PackageInfoCompat
 
 object AppVersionInfo {
-    const val CURRENT_VERSION_CODE = 900
-    const val CURRENT_VERSION_NAME = "0.9.0"
+    const val CURRENT_VERSION_CODE = 1000
+    const val CURRENT_VERSION_NAME = "0.10.0"
 
     const val CLIENT_HEADER_VALUE = "massprint-android-v1"
     const val REPORT_ENDPOINT = "https://report.massbim.my.id"

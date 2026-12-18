@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
         val action = incoming.action ?: return
         if (action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) {
             viewModel.refreshUsbPrinters()
+            com.massbim.massprint.core.workspace.AppServices.esclScannerManager(this).refreshUsbScanners()
             incoming.action = null
             return
         }

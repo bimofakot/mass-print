@@ -52,10 +52,10 @@ class ScanDocumentTest {
         assertEquals("Scan", AppTab.SCAN.label)
         assertFalse(JustInTimePermissionHelper.hasCameraPermission(context))
 
-        assertEquals(900, AppVersionInfo.CURRENT_VERSION_CODE)
-        assertEquals("0.9.0", AppVersionInfo.CURRENT_VERSION_NAME)
-        assertEquals(900, ChangelogCatalog.latestRelease.versionCode)
-        assertEquals("0.9.0", ChangelogCatalog.latestRelease.versionName)
+        assertEquals(1000, AppVersionInfo.CURRENT_VERSION_CODE)
+        assertEquals("0.10.0", AppVersionInfo.CURRENT_VERSION_NAME)
+        assertEquals(1000, ChangelogCatalog.latestRelease.versionCode)
+        assertEquals("0.10.0", ChangelogCatalog.latestRelease.versionName)
     }
 
     @Test

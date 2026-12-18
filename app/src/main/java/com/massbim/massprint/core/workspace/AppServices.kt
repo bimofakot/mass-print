@@ -31,6 +31,9 @@ object AppServices {
     private var appUpdaterInstance: com.massbim.massprint.updater.GitHubAppUpdater? = null
 
     @Volatile
+    private var esclScannerManagerInstance: com.massbim.massprint.scanner.escl.EsclScannerManager? = null
+
+    @Volatile
     private var initialStartupCleanupRan = false
 
     fun workspace(context: Context): DocumentWorkspace {
@@ -117,6 +120,17 @@ object AppServices {
                 context = appCtx,
             ).also {
                 appUpdaterInstance = it
+            }
+        }
+    }
+
+    fun esclScannerManager(context: Context): com.massbim.massprint.scanner.escl.EsclScannerManager {
+        val appCtx = context.applicationContext
+        return esclScannerManagerInstance ?: synchronized(this) {
+            esclScannerManagerInstance ?: com.massbim.massprint.scanner.escl.EsclScannerManager(
+                context = appCtx,
+            ).also {
+                esclScannerManagerInstance = it
             }
         }
     }
