@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- Allowlist mode: only explicitly included paths are backed up or transferred -->
     <cloud-backup>
         <include domain="file" path="settings.json" />
-        <exclude domain="file" path="history.json" />
-        <exclude domain="file" path="history_docs/" />
-        <exclude domain="file" path="drivers/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="settings.json" />
         <include domain="file" path="history.json" />
-        <exclude domain="file" path="history_docs/" />
-        <exclude domain="file" path="drivers/" />
     </device-transfer>
 </data-extraction-rules>
