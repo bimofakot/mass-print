@@ -17,10 +17,8 @@ android {
     applicationId = "com.massbim.massprint"
     minSdk = 26
     targetSdk = 37
-    versionCode = 1000
-    versionName = "0.10.0"
-
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    versionCode = 10000
+    versionName = "1.0.0"
   }
 
   // Keep debugConfig and release signingConfigs safe for both local and CI/AI Studio builds.
@@ -114,7 +112,6 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.androidx.lifecycle.runtime.compose)
-  implementation(libs.androidx.graphics.shapes)
   implementation(libs.androidx.exifinterface)
   implementation(libs.androidx.webkit)
   implementation(libs.androidx.camera.core)
@@ -125,14 +122,6 @@ dependencies {
 
   testImplementation(libs.junit)
   testImplementation(libs.androidx.core)
-  testImplementation(libs.androidx.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
-
-  androidTestImplementation(platform(libs.androidx.compose.bom))
-  androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-  androidTestImplementation(libs.androidx.espresso.core)
-  androidTestImplementation(libs.androidx.junit)
-  androidTestImplementation(libs.androidx.runner)
-  debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

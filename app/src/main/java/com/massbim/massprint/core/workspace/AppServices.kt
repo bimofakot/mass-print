@@ -13,9 +13,6 @@ object AppServices {
     private var settingsRepoInstance: SettingsRepository? = null
 
     @Volatile
-    private var prefsRepoInstance: LocalWorkspaceRepository? = null
-
-    @Volatile
     private var hardwareManagerInstance: com.massbim.massprint.printer.transport.HardwareSessionManager? = null
 
     @Volatile
@@ -56,14 +53,6 @@ object AppServices {
         return settingsRepoInstance ?: synchronized(this) {
             settingsRepoInstance ?: SettingsRepository(context.applicationContext).also {
                 settingsRepoInstance = it
-            }
-        }
-    }
-
-    fun preferencesRepository(context: Context): LocalWorkspaceRepository {
-        return prefsRepoInstance ?: synchronized(this) {
-            prefsRepoInstance ?: LocalWorkspaceRepository(settingsRepository(context.applicationContext)).also {
-                prefsRepoInstance = it
             }
         }
     }

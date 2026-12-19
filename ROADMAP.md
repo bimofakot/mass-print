@@ -102,9 +102,11 @@ Dokumen ini adalah acuan arsitektur tunggal (*single source of truth*) pengemban
     - USB kabel lewat **IPP-over-USB (`Class 7 / SubClass 1 / Protocol 4`)** pada perangkat multifungsi modern yang mendukung `/eSCL/`.
   - Integrasi multi-halaman hasil scan hardware ke PDF lokal di `DocumentWorkspace` untuk langsung masuk ke alur *Scan-lalu-Cetak*.
 
-- [ ] **v1.0.0 (`versionCode: 10000`) — Rilis Stabil Publik**
-  - Tuning **R8** (`proguard-rules.pro`) agar ukuran APK rilis ramping dan aman obfuscation.
-  - Audit penuh `AndroidManifest.xml`, izin *least-privilege*, keamanan broadcast/FileProvider, serta verifikasi unit test & Robolectric menyeluruh sebelum rilis publik pertama `v1.0.0`.
+- [x] **v1.0.0 (`versionCode: 10000`) — Rilis Stabil Publik, Clean Code & Audit Produksi**
+  - **Pembersihan Build & Dependensi:** Hapus dependensi tidak terpakai (`graphics-shapes`), konfigurasi `androidTest` / `ui-test-manifest` kosong, dan properti `gradle.properties` sisa GMS; rapikan resource `strings.xml` & `colors.xml` yang tidak direferensikan.
+  - **Clean Code & Modularisasi:** Hapus *dead code* tersisa (`DemoDocuments.createWebDocument`, wrapper redundan `LocalWorkspaceRepository`, flag transisi `enabledInCurrentPhase`), serta pecah file UI berukuran besar (`ScanTabScreen`, `HomeHubScreen`, `MainActivity`) menjadi modul komponen ringkas (< ~500 baris).
+  - **Tuning R8 (`proguard-rules.pro`):** Aturan R8 lengkap untuk CameraX, `android-core`, stripping log debug (`android.util.Log`) pada build rilis, serta verifikasi kompilasi `assembleRelease` dengan `isMinifyEnabled = true` & `isShrinkResources = true`.
+  - **Audit Manifest, Privasi & Keamanan:** Hapus `BROWSABLE` pada intent filter `file://`, konfigurasi `backup_rules.xml` & `data_extraction_rules.xml` (mengecualikan dokumen sensitif `history_docs/` dan cache `drivers/`), audit izin *least-privilege*, keamanan broadcast/`FileProvider`, sinkronisasi `metadata.json` & `version.json`, serta verifikasi unit test & Robolectric menyeluruh.
 
 ---
 

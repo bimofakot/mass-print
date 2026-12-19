@@ -147,48 +147,6 @@ object DemoDocuments {
 
     fun findById(id: String?): PrintDocument? = allDemoPresets.firstOrNull { it.id == id }
 
-    fun createWebDocument(rawUrl: String): PrintDocument {
-        val normalized = rawUrl.trim().let { input ->
-            if (input.startsWith("http://") || input.startsWith("https://")) input else "https://$input"
-        }
-        val cleanHost = normalized
-            .removePrefix("https://")
-            .removePrefix("http://")
-            .substringBefore("/")
-            .ifBlank { "berita.massprint.id" }
-
-        return PrintDocument(
-            id = "web_${UUID.randomUUID().toString().take(8)}",
-            title = "Halaman Web: $cleanHost",
-            sourceType = DocumentSourceType.WEB,
-            nativePaperSize = PaperSize.A4,
-            isDemo = true,
-            sourceLabel = normalized,
-            pages = listOf(
-                PrintPage(
-                    pageNumber = 1,
-                    heading = "Tangkapan Cetak: $cleanHost",
-                    subtitle = "URL Sumber: $normalized",
-                    bodyLines = listOf(
-                        "Mode Reader Bersih: Iklan, popup, dan bilah navigasi situs otomatis disingkirkan agar hemat tinta.",
-                        "Ringkasan Artikel Halaman Web:",
-                        "Panduan tata letak halaman web memastikan tabel jadwal, resep, atau tiket digital tercetak utuh sesuai lebar kertas A4 tanpa terpotong di sisi kanan.",
-                        "Anda dapat mengaktifkan 'Putihkan Latar' atau 'Gabung 2-in-1' untuk menghemat pemakaian kertas.",
-                    ),
-                ),
-                PrintPage(
-                    pageNumber = 2,
-                    heading = "LAMPIRAN HALAMAN WEB — BAGIAN 2",
-                    subtitle = "Lanjutan dari $cleanHost",
-                    bodyLines = listOf(
-                        "Tautan referensi dan catatan kaki halaman web disusun rapi di halaman kedua.",
-                        "Diambil oleh Mass Print Web Capture (Mode Reader Bersih).",
-                    ),
-                ),
-            ),
-        )
-    }
-
     fun createFromDeviceUri(
         context: Context,
         uri: Uri,

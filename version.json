@@ -1,7 +1,7 @@
 {
-  "versionCode": 1000,
-  "versionName": "0.10.0",
-  "changelogId": "Rilis v0.10.0: Dukungan Scanner Hardware Standar Universal (eSCL / AirScan) lewat Wi-Fi (_uscan._tcp / IP manual) dan kabel USB OTG (IPP-over-USB Class 7 Protocol 4), mendukung Kaca Datar & ADF multi-halaman ke alur Scan-lalu-Cetak.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.10.0.apk",
+  "versionCode": 10000,
+  "versionName": "1.0.0",
+  "changelogId": "Rilis stabil publik Mass Print v1.0.0: pembersihan build & dead code, modularisasi antarmuka, tuning R8 ProGuard, aturan backup ramah privasi, serta audit manifest & izin least-privilege.",
+  "apkUrl": "https://github.com/bimofakot/mass-print/releases/download/v1.0.0/MassPrint-v1.0.0.apk",
   "sha256": ""
 }

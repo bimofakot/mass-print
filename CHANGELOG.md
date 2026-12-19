@@ -7,7 +7,26 @@ Format penulisan mengikuti standar [Keep a Changelog](https://keepachangelog.com
 ## [Belum Dirilis]
 
 ### Direncanakan
-- **`v1.0.0`:** Tuning R8 (`proguard-rules.pro`), audit penuh `AndroidManifest.xml`, keamanan broadcast/FileProvider, dan rilis stabil publik.
+- Penambahan profil driver printer baru secara berkala di `drivers/profiles/` berdasarkan laporan komunitas.
+
+---
+
+## [1.0.0] - 2026-12-19
+
+Rilis stabil publik perdana **Mass Print v1.0.0** (`versionCode = 10000`) yang menuntaskan pembersihan *dead code* dan dependensi build, modularisasi komponen antarmuka, tuning R8, penguatan aturan backup privasi, serta audit penuh `AndroidManifest.xml`.
+
+### Ditambahkan
+- **Aturan Backup Ramah Privasi (`backup_rules.xml` & `data_extraction_rules.xml`):** Mengecualikan arsip dokumen sensitif `filesDir/history_docs/` dan cache `filesDir/drivers/` dari backup cloud/transfer perangkat sementara `settings.json` tetap terjaga.
+- **Tuning R8 (`app/proguard-rules.pro`):** Aturan eksplisit untuk `Camera2Config$DefaultProvider`, `com.massbim.core.common.crash`, serta pemangkasan `Log.v`/`Log.d`/`Log.i` pada build rilis.
+
+### Diubah
+- **Modularisasi *Clean Code*:** Memecah berkas berukuran besar (`ScanTabScreen`, `HomeHubScreen`, dan `MainActivity`) menjadi sub-modul terfokus (`CameraScannerViewfinderStage`, `ScanReviewPagesStage`, `HomeHubComponents`, `MassPrintAppShell`, dan `AppShellOverlays`) agar tetap ringkas dan mudah dirawat.
+- **Audit `AndroidManifest.xml`:** Mempersempit intent filter `ACTION_VIEW` hanya ke skema `content://` tanpa kategori `BROWSABLE` maupun `file://`.
+- **Sinkronisasi Metadata Rilis:** Pembaruan versi ke `1.0.0` (`versionCode = 10000`) pada `app/build.gradle.kts`, `AppVersionInfo`, `ChangelogCatalog`, `version.json`, `metadata.json`, `ROADMAP.md`, dan `README.md`.
+
+### Dihapus
+- **Pembersihan Build & Resource:** Menghapus dependensi `androidx.graphics:graphics-shapes`, konfigurasi `androidTestImplementation`/`ui-test-manifest` kosong, properti sisa `googleServices.missing.passthrough`, serta entri tak terpakai di `colors.xml` dan `strings.xml`.
+- **Pembersihan *Dead Code*:** Menghapus `DemoDocuments.createWebDocument`, wrapper redundan `LocalWorkspaceRepository`, typealias `AppPreferencesState`, dan properti transisi `AppTab.enabledInCurrentPhase`.
 
 ---
 
@@ -232,7 +251,8 @@ Rilis perdana **Tahap 1** sebagai fondasi antarmuka, pratinjau tata letak cerdas
 - **Mode Simulasi Printer:** Profil simulasi **Epson L350 (Inkjet Warna)** dan **Thermal 58mm (Struk Bluetooth)** untuk menguji seluruh tahapan antrean cetak secara aman sebelum driver perangkat keras fisik diaktifkan pada rilis berikutnya.
 - **Standar Repositori & CI/CD Awal:** Dokumentasi lengkap, registri indeks driver awal (`epson_l350`), lisensi Apache-2.0, serta konfigurasi rilis APK otomatis GitHub.
 
-[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v0.10.0...HEAD
+[Belum Dirilis]: https://github.com/bimofakot/mass-print/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/bimofakot/mass-print/compare/v0.10.0...v1.0.0
 [0.10.0]: https://github.com/bimofakot/mass-print/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/bimofakot/mass-print/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/bimofakot/mass-print/compare/v0.7.0...v0.8.0

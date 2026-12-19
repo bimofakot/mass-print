@@ -43,6 +43,30 @@ object ChangelogCatalog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionCode = 10000,
+            versionName = "1.0.0",
+            dateLabel = "19 Desember 2026",
+            headline = "Rilis Stabil Publik v1.0.0 — Clean Code, Tuning R8 & Audit Keamanan",
+            summary = "Rilis stabil perdana Mass Print dengan pembersihan dependensi dan resource tak terpakai, modularisasi antarmuka utama, tuning R8 ProGuard untuk ukuran APK ramping, aturan backup ramah privasi, serta audit manifest menyeluruh.",
+            items = listOf(
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Tuning R8 ProGuard & Pembersihan Build",
+                    detail = "Menghapus pustaka dan konfigurasi build yang tidak digunakan (graphics-shapes, konfigurasi androidTest kosong, resource XML tak terpakai) serta menyetel aturan R8 untuk CameraX, android-core, dan pemangkasan log debug di APK rilis.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PENINGKATAN,
+                    title = "Clean Code & Modularisasi Layar Utama",
+                    detail = "Menghapus kode mati tersisa (DemoDocuments.createWebDocument, wrapper redundan LocalWorkspaceRepository) serta memecah modul ScanTabScreen, HomeHubScreen, dan MainActivity menjadi komponen ringkas.",
+                ),
+                ChangelogItem(
+                    category = ChangelogCategory.PERBAIKAN,
+                    title = "Audit Manifest, Privasi Backup & Izin Least-Privilege",
+                    detail = "Menghapus skema file:// BROWSABLE pada ACTION_VIEW, mengecualikan folder sensitif history_docs/ dan cache driver dari backup cloud, serta menyelaraskan metadata rilis v1.0.0.",
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionCode = 1000,
             versionName = "0.10.0",
             dateLabel = "18 Desember 2026",

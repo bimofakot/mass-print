@@ -16,40 +16,34 @@ enum class AppTab(
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
-    val enabledInCurrentPhase: Boolean,
 ) {
     HOME(
         route = "home",
         label = "Beranda",
         selectedIcon = Icons.Filled.Home,
         unselectedIcon = Icons.Outlined.Home,
-        enabledInCurrentPhase = true,
     ),
     TOOLS(
         route = "tools",
         label = "Alat Cetak",
         selectedIcon = Icons.Filled.Build,
         unselectedIcon = Icons.Outlined.Build,
-        enabledInCurrentPhase = true,
     ),
     HISTORY(
         route = "history",
         label = "Riwayat",
         selectedIcon = Icons.Filled.History,
         unselectedIcon = Icons.Outlined.History,
-        enabledInCurrentPhase = true,
     ),
-    // Activated in v0.8.0: pure Kotlin CameraX document scanner
     SCAN(
         route = "scan",
         label = "Scan",
         selectedIcon = Icons.Filled.DocumentScanner,
         unselectedIcon = Icons.Outlined.DocumentScanner,
-        enabledInCurrentPhase = true,
     );
 
     companion object {
-        val activeTabs: List<AppTab> = entries.filter { it.enabledInCurrentPhase }
+        val activeTabs: List<AppTab> = entries
     }
 }
 

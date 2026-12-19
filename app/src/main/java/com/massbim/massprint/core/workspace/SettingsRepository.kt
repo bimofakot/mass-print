@@ -41,8 +41,6 @@ data class AppSettingsState(
     val defaultReplyEmail: String = "",
 )
 
-typealias AppPreferencesState = AppSettingsState
-
 /**
  * Atomic JSON-backed settings store at filesDir/settings.json with StateFlow reactivity.
  * Seamlessly migrates legacy SharedPreferences values from pre-v0.6.0 releases on first read.

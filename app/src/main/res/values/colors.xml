@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="massprint_primary">#FF2563EB</color>
-    <color name="massprint_secondary">#FF0D9488</color>
-    <color name="massprint_tertiary">#FFF59E0B</color>
     <color name="massprint_splash_bg_light">#FFF8FAFC</color>
     <color name="massprint_splash_bg_dark">#FF0F172A</color>
 </resources>

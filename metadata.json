@@ -1,6 +1,6 @@
 {
   "name": "Mass Print",
-  "description": "Aplikasi cetak seluler adaptif berbahasa Indonesia untuk dokumen A4/F4, foto, halaman web, dan struk thermal dengan mode simulasi.",
+  "description": "Aplikasi cetak dan pemindai dokumen Android 100% Pure Kotlin (bebas GMS) untuk A4/F4, pas foto, label resi, struk thermal, serta scanner eSCL.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

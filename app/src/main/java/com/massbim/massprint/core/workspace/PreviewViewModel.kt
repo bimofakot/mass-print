@@ -43,7 +43,7 @@ class PreviewViewModel(
 
     private val workspace = AppServices.workspace(application)
     private val historyRepository = AppServices.historyRepository(application)
-    private val prefsRepository = AppServices.preferencesRepository(application)
+    private val settingsRepository = AppServices.settingsRepository(application)
     private val hardwareManager = AppServices.hardwareSessionManager(application)
 
     private val _uiState = MutableStateFlow(restoreInitialState())
@@ -60,7 +60,7 @@ class PreviewViewModel(
     }
 
     private fun restoreInitialState(): PreviewUiState {
-        val prefs = prefsRepository.loadPreferences()
+        val prefs = settingsRepository.loadSettings()
         val restoredDoc = savedStateHandle.get<String>(KEY_ACTIVE_DOC_JSON)
             ?.let(::deserializeDocument)
             ?: DemoDocuments.findById(prefs.lastOpenedDemoId)
@@ -446,7 +446,7 @@ class PreviewViewModel(
     }
 
     private fun defaultConfigFor(document: PrintDocument, printer: DiscoveredPrinter?): PrintConfig {
-        val prefs = prefsRepository.loadPreferences()
+        val prefs = settingsRepository.loadSettings()
         val defaultPaper = when {
             printer?.isThermal == true -> printer.defaultPaper
             document.isDemo && document.nativePaperSize == PaperSize.THERMAL_58 -> PaperSize.THERMAL_58

@@ -37,7 +37,7 @@
 
 Tanpa bergantung pada layanan cloud atau akun login, Mass Print memproses dokumen langsung di perangkat Android Anda dengan jejak memori yang sangat hemat.
 
-> **Status Rilis (`v0.10.0`):** Versi `0.10.0` menghadirkan **Scanner Hardware Standar Universal (`eSCL / AirScan`)** melalui Wi-Fi (`_uscan._tcp`) dan kabel USB OTG (**IPP-over-USB** `Class 7 / Protocol 4`) lengkap dengan dukungan Kaca Datar, **ADF 1 Sisi / Bolak-Balik**, dan alur terpadu ***Scan-lalu-Cetak***—melengkapi **Kartu Koneksi Printer Universal**, **Tab Scan Kamera Pure Kotlin (Bebas GMS)**, **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Pengaturan 5 Kelompok**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, dan **Mesin Cetak Hardware Universal**. Lihat rencana rilis `v1.0.0` di [Peta Jalan](ROADMAP.md).
+> **Status Rilis (`v1.0.0`):** Rilis stabil publik **Mass Print `v1.0.0`** menghadirkan rangkaian lengkap mesin cetak universal (USB OTG Class 7, Bluetooth Dual Stack, Wi-Fi IPP), **Scanner Hardware (`eSCL / AirScan`)** & **Tab Scan Kamera Pure Kotlin (Bebas GMS)**, **Cetak Massal (Batch Queue)**, **Auto-Update GitHub Releases (`SHA-256`)**, **Driver On-Demand CDN**, **Menu Cetak Sistem (`PrintService`)**, serta tuning R8, *clean code*, dan aturan privasi produksi. Lihat [Catatan Perubahan](CHANGELOG.md) dan [Peta Jalan](ROADMAP.md).
 
 ---
 
