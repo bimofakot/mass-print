@@ -9,7 +9,7 @@ android {
   namespace = "com.massbim.massprint"
   compileSdk {
         version = release(37) {
-            minorApiLevel = 1
+            minorApiLevel = 2
         }
     }
 
@@ -95,6 +95,7 @@ kotlin {
 
 dependencies {
   implementation(libs.massbim.core.common)
+  implementation(libs.massbim.core.update)
   coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 
   implementation(platform(libs.androidx.compose.bom))
