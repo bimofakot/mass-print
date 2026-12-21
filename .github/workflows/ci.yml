@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality-gate:
@@ -32,22 +32,115 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
 
-      - name: Jalankan Unit Test & Build Debug
+      - name: Beri izin eksekusi gradlew & siapkan folder log
         run: |
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest assembleDebug --stacktrace
+          mkdir -p "$RUNNER_TEMP/ci-logs"
 
-      - name: Panduan Jika Uji Gagal
-        if: failure()
+      - name: Jalankan Unit Test
+        id: unit-tests
+        continue-on-error: true
         run: |
-          cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
-          ### ❌ Uji Unit atau Kompilasi Gagal
+          set -o pipefail
+          ./gradlew testDebugUnitTest --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/unit-tests.log"
 
-          **Jangan di-merge ke `main` terlebih dahulu.**
+      - name: Build Debug APK
+        id: assemble-debug
+        if: steps.unit-tests.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/assemble-debug.log"
 
-          **Langkah Penanganan:**
-          1. Buka langkah **Jalankan Unit Test & Build Debug** di atas dan salin baris error-nya.
-          2. Jika ini PR **Dependabot**, Anda boleh membiarkannya atau menekan **Close pull request** sementara.
-          3. Setelah diperbaiki dan di-*push* ke `main`, komentar **`@dependabot rebase`** di PR ini agar diuji ulang otomatis.
-          EOF
+      - name: Gagalkan job jika tahap pemeriksaan gagal
+        if: steps.unit-tests.outcome != 'success' || steps.assemble-debug.outcome != 'success'
+        run: exit 1
+
+      - name: Ringkasan CI (Hijau)
+        if: success()
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+
+          files = sorted(glob.glob("app/build/test-results/**/TEST-*.xml", recursive=True))
+          if not files:
+              test_detail = "0 test"
+          else:
+              total = failures = errors = skipped = 0
+              for path in files:
+                  root = ET.parse(path).getroot()
+                  suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
+                  for s in suites:
+                      total += int(s.attrib.get("tests", 0))
+                      failures += int(s.attrib.get("failures", 0))
+                      errors += int(s.attrib.get("errors", 0))
+                      skipped += int(s.attrib.get("skipped", 0))
+              passed = total - failures - errors - skipped
+              skip_note = f", {skipped} dilewati" if skipped else ""
+              test_detail = f"**{passed}/{total}** test lulus{skip_note}"
+
+          apks = sorted(glob.glob("app/build/outputs/apk/debug/*.apk", recursive=True))
+          if apks:
+              size_mb = os.path.getsize(apks[0]) / (1024 * 1024)
+              apk_detail = f"`{os.path.basename(apks[0])}` ({size_mb:.2f} MB)"
+          else:
+              apk_detail = "APK dibuat"
+
+          lines = [
+              f"## ✅ CI Hijau — `{os.environ['REF_NAME']}`",
+              f"- **Trigger:** `{os.environ['EVENT_NAME']}` | **Commit:** `{os.environ['SHORT_SHA'][:7]}`",
+              "",
+              "| Tahap | Status | Detail |",
+              "| :--- | :--- | :--- |",
+              f"| `:app:testDebugUnitTest` | ✅ Lulus | {test_detail} |",
+              f"| `:app:assembleDebug` | ✅ Lulus | {apk_detail} |",
+          ]
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Ringkasan CI & Panduan Debug (Gagal)
+        if: failure()
+        env:
+          STEP_TESTS: ${{ steps.unit-tests.outcome }}
+          STEP_DEBUG: ${{ steps.assemble-debug.outcome }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os
+
+          def badge(outcome):
+              if outcome == "success":
+                  return "✅ Lulus"
+              if outcome == "skipped":
+                  return "⏭️ Dilewati"
+              return "❌ Gagal"
+
+          lines = [
+              f"## ❌ CI Gagal — `{os.environ['REF_NAME']}`",
+              f"- **Trigger:** `{os.environ['EVENT_NAME']}` | **Run:** [Lihat Log]({os.environ['RUN_URL']})",
+              "",
+              "| Tahap | Status |",
+              "| :--- | :--- |",
+              f"| `:app:testDebugUnitTest` | {badge(os.environ['STEP_TESTS'])} |",
+              f"| `:app:assembleDebug` | {badge(os.environ['STEP_DEBUG'])} |",
+              "",
+              "**Langkah Penanganan:**",
+              "1. Jangan di-merge ke `main` terlebih dahulu.",
+              "2. Buka langkah yang berstatus gagal di atas dan salin baris error-nya.",
+              "3. Jika ini PR **Dependabot**, komentar **`@dependabot rebase`** setelah `main` diperbaiki.",
+          ]
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY

@@ -1,7 +1,10 @@
 {
-  "versionCode": 10000,
-  "versionName": "1.0.0",
-  "changelogId": "Rilis stabil publik Mass Print v1.0.0: pembersihan build & dead code, modularisasi antarmuka, tuning R8 ProGuard, aturan backup ramah privasi, serta audit manifest & izin least-privilege.",
-  "apkUrl": "https://github.com/bimofakot/mass-print/releases/download/v1.0.0/MassPrint-v1.0.0.apk",
-  "sha256": ""
+  "versionTag": "v1.0.0",
+  "releaseTitle": "Mass Print v1.0.0",
+  "changelog": "Rilis stabil publik Mass Print v1.0.0: pembersihan build & dead code, modularisasi antarmuka, tuning R8 ProGuard, aturan backup ramah privasi, serta audit manifest & izin least-privilege.",
+  "publishedAt": "",
+  "apkName": "MassPrint-v1.0.0.apk",
+  "apkDownloadUrl": "https://github.com/bimofakot/mass-print/releases/download/v1.0.0/MassPrint-v1.0.0.apk",
+  "apkSizeBytes": 0,
+  "sha256SumsUrl": "https://github.com/bimofakot/mass-print/releases/download/v1.0.0/SHA256SUMS.txt"
 }
