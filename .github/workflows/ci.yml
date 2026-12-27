@@ -3,8 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
@@ -62,12 +68,39 @@ jobs:
       - name: Ringkasan CI (Hijau)
         if: success()
         env:
+          LOG_DIR: ${{ runner.temp }}/ci-logs
+          REPO_NAME: ${{ github.repository }}
           REF_NAME: ${{ github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
           SHORT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python3 - <<'PY'
           import glob, os, xml.etree.ElementTree as ET
+
+          repo_name = os.environ["REPO_NAME"]
+          repo_short = repo_name.split("/")[-1]
+          ws_prefix = f"/home/runner/work/{repo_short}/{repo_short}/"
+
+          def clean_line(text):
+              return text.replace(f"file://{ws_prefix}", "").replace(ws_prefix, "").strip()
+
+          def collect_warnings(log_dir):
+              seen = set()
+              warnings = []
+              for log_name in ("unit-tests.log", "assemble-debug.log"):
+                  log_path = os.path.join(log_dir, log_name)
+                  if not os.path.exists(log_path):
+                      continue
+                  with open(log_path, encoding="utf-8", errors="replace") as f:
+                      for raw in f:
+                          stripped = raw.strip()
+                          if stripped.startswith("w: "):
+                              cleaned = clean_line(stripped)
+                              if cleaned not in seen:
+                                  seen.add(cleaned)
+                                  warnings.append(cleaned)
+              return warnings
 
           files = sorted(glob.glob("app/build/test-results/**/TEST-*.xml", recursive=True))
           if not files:
@@ -103,6 +136,23 @@ jobs:
               f"| `:app:assembleDebug` | ✅ Lulus | {apk_detail} |",
           ]
 
+          warnings = collect_warnings(os.environ["LOG_DIR"])
+          if warnings:
+              shown = warnings[:30]
+              more_note = f"\n... (+{len(warnings) - len(shown)} warning lainnya di log)" if len(warnings) > len(shown) else ""
+              lines.extend([
+                  "",
+                  f"<details><summary>⚠️ Warning Kompiler — {len(warnings)} temuan (Pengingat Non-Mendesak)</summary>",
+                  "",
+                  "```text",
+                  f"Repo: {repo_name} | Branch: {os.environ['REF_NAME']} | Status: CI Hijau",
+                  f"Run: {os.environ['RUN_URL']}",
+                  "Tipe: Warning Kompiler (Non-Mendesak)",
+                  *shown,
+                  "```" if not more_note else f"{more_note.lstrip()}\n```",
+                  "</details>",
+              ])
+
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
           PY
@@ -112,12 +162,21 @@ jobs:
         env:
           STEP_TESTS: ${{ steps.unit-tests.outcome }}
           STEP_DEBUG: ${{ steps.assemble-debug.outcome }}
+          LOG_DIR: ${{ runner.temp }}/ci-logs
+          REPO_NAME: ${{ github.repository }}
           REF_NAME: ${{ github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python3 - <<'PY'
-          import os
+          import glob, os, re, xml.etree.ElementTree as ET
+
+          repo_name = os.environ["REPO_NAME"]
+          repo_short = repo_name.split("/")[-1]
+          ws_prefix = f"/home/runner/work/{repo_short}/{repo_short}/"
+
+          def clean_line(text):
+              return text.replace(f"file://{ws_prefix}", "").replace(ws_prefix, "").strip()
 
           def badge(outcome):
               if outcome == "success":
@@ -125,6 +184,12 @@ jobs:
               if outcome == "skipped":
                   return "⏭️ Dilewati"
               return "❌ Gagal"
+
+          stages = [
+              ("unit-tests", ":app:testDebugUnitTest", os.environ["STEP_TESTS"], "unit-tests.log"),
+              ("assemble-debug", ":app:assembleDebug", os.environ["STEP_DEBUG"], "assemble-debug.log"),
+          ]
+          failed_stages = [s for s in stages if s[2] == "failure"]
 
           lines = [
               f"## ❌ CI Gagal — `{os.environ['REF_NAME']}`",
@@ -134,12 +199,42 @@ jobs:
               "| :--- | :--- |",
               f"| `:app:testDebugUnitTest` | {badge(os.environ['STEP_TESTS'])} |",
               f"| `:app:assembleDebug` | {badge(os.environ['STEP_DEBUG'])} |",
+          ]
+
+          error_lines = []
+          for sid, _, _, log_name in failed_stages:
+              log_path = os.path.join(os.environ["LOG_DIR"], log_name)
+              log_text = open(log_path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(log_path) else []
+              if sid == "unit-tests":
+                  for xml_path in sorted(glob.glob("app/build/test-results/**/TEST-*.xml", recursive=True)):
+                      root = ET.parse(xml_path).getroot()
+                      for tc in root.findall(".//testcase"):
+                          err = tc.find("failure") or tc.find("error")
+                          if err is not None:
+                              msg = (err.attrib.get("message") or (err.text or "")).strip().splitlines()[:2]
+                              error_lines.append(f"{tc.attrib.get('classname')}.{tc.attrib.get('name')}: {' '.join(msg)}")
+                  if not error_lines:
+                      error_lines.extend(clean_line(l) for l in log_text if re.search(r"(^e: |FAILED|Caused by:)", l))
+              else:
+                  error_lines.extend(clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|FAILED|Caused by:)", l))
+
+          slabel = ", ".join(s[1] for s in failed_stages) if failed_stages else "Setup / Infra"
+          trimmed_error = "\n".join(error_lines[:40]) if error_lines else "(Cek log lengkap di GitHub Actions)"
+
+          lines.extend([
+              "",
+              "### 📋 Konteks Ringkas (Siap Copy-Paste ke Agent)",
+              "```text",
+              f"Repo: {repo_name} | Branch: {os.environ['REF_NAME']} | Gagal: {slabel}",
+              f"Run: {os.environ['RUN_URL']}",
+              trimmed_error,
+              "```",
               "",
               "**Langkah Penanganan:**",
               "1. Jangan di-merge ke `main` terlebih dahulu.",
               "2. Buka langkah yang berstatus gagal di atas dan salin baris error-nya.",
               "3. Jika ini PR **Dependabot**, komentar **`@dependabot rebase`** setelah `main` diperbaiki.",
-          ]
+          ])
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
