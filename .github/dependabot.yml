@@ -26,10 +26,12 @@ updates:
           - "com.android.application*"
           - "com.android.library*"
           - "org.jetbrains.kotlin.*"
+          - "com.github.bimofakot*"
         update-types:
           - "minor"
           - "patch"
     ignore:
+      - dependency-name: "com.github.bimofakot*"
       - dependency-name: "androidx.webkit:webkit"
         update-types:
           - "version-update:semver-major"
