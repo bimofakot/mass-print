@@ -1,4 +1,27 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.StringReader
+import java.util.Properties
+
+val versionPropsText = providers
+  .fileContents(rootProject.layout.projectDirectory.file("version.properties"))
+  .asText
+  .get()
+val versionProps = Properties().apply { load(StringReader(versionPropsText)) }
+
+val appVersionMajor = versionProps.getProperty("VERSION_MAJOR")?.trim()?.toInt()
+  ?: error("VERSION_MAJOR tidak ditemukan di version.properties")
+val appVersionMinor = versionProps.getProperty("VERSION_MINOR")?.trim()?.toInt()
+  ?: error("VERSION_MINOR tidak ditemukan di version.properties")
+val appVersionPatch = versionProps.getProperty("VERSION_PATCH")?.trim()?.toInt()
+  ?: error("VERSION_PATCH tidak ditemukan di version.properties")
+val appVersionBuild = versionProps.getProperty("VERSION_BUILD")?.trim()?.toInt() ?: 0
+
+val computedVersionCode =
+  (appVersionMajor * 1_000_000) +
+    (appVersionMinor * 10_000) +
+    (appVersionPatch * 100) +
+    appVersionBuild
+val computedVersionName = "$appVersionMajor.$appVersionMinor.$appVersionPatch"
 
 plugins {
   alias(libs.plugins.android.application)
@@ -17,15 +40,16 @@ android {
     applicationId = "com.massbim.massprint"
     minSdk = 26
     targetSdk = 37
-    versionCode = 10000
-    versionName = "1.0.0"
+    versionCode = computedVersionCode
+    versionName = computedVersionName
   }
 
   // Keep debugConfig and release signingConfigs safe for both local and CI/AI Studio builds.
   signingConfigs {
     create("release") {
       val keystorePath =
-        System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }
+        System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+          ?: System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }
           ?: System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
           ?: "${rootDir}/my-upload-key.jks"
       storeFile = file(keystorePath)
