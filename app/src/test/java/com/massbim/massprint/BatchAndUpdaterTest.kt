@@ -329,7 +329,7 @@ class BatchAndUpdaterTest {
                 override suspend fun fetchMetadataJson(url: String): String {
                     return """
                         {
-                          "versionCode": ${AppVersionInfo.CURRENT_VERSION_CODE + 100},
+                          "versionCode": ${AppVersionInfo.resolveVersionCode(context) + 100},
                           "versionName": "0.8.0",
                           "changelogId": "Rilis uji SHA-256",
                           "apkUrl": "https://github.com/bimofakot/mass-print/releases/download/v0.8.0/MassPrint-v0.8.0.apk",
@@ -455,7 +455,7 @@ class BatchAndUpdaterTest {
                 override suspend fun fetchMetadataJson(url: String): String {
                     return """
                         {
-                          "versionCode": ${AppVersionInfo.CURRENT_VERSION_CODE},
+                          "versionCode": ${AppVersionInfo.resolveVersionCode(context)},
                           "versionName": "${AppVersionInfo.CURRENT_VERSION_NAME}",
                           "changelogId": "Terbaru",
                           "apkUrl": "https://github.com/bimofakot/mass-print/releases/latest/download/MassPrint-v0.7.0.apk",
