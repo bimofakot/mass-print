@@ -19,7 +19,7 @@ concurrency:
 jobs:
   release:
     name: Build & Rilis APK
-    uses: bimofakot/.github/.github/workflows/reusable-app-release-github.yml@9b55e502f33a96cacbd64f20dc20ca1574c4791f # allow MAJOR 0
+    uses: bimofakot/.github/.github/workflows/reusable-app-release-github.yml@f8f93f9300f264f13bed113aed01acf03c3e33a6 # Job Summary Python lengkap & fix pipe
     permissions:
       contents: write
     with:

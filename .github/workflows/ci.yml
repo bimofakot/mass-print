@@ -25,7 +25,7 @@ concurrency:
 jobs:
   quality-gate:
     name: Uji Unit & Build Debug
-    uses: bimofakot/.github/.github/workflows/reusable-app-ci.yml@9b55e502f33a96cacbd64f20dc20ca1574c4791f # allow MAJOR 0
+    uses: bimofakot/.github/.github/workflows/reusable-app-ci.yml@f8f93f9300f264f13bed113aed01acf03c3e33a6 # Job Summary Python lengkap & fix pipe
     with:
       java-version: "21"
       run-ktlint: false
